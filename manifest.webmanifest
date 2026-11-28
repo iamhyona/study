@@ -1,6 +1,6 @@
 {
-  "name": "PROOF",
-  "short_name": "PROOF",
+  "name": "공부방",
+  "short_name": "공부방",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
