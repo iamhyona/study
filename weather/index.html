@@ -74,7 +74,10 @@ html.emb body { padding:0 0 28px; } html.emb .wrap { max-width:none; }   /* 2026
 .hc .nt { padding-top:10px; } .hc .lv + .nt, .hc .sub + .nt { margin-top:auto; }
 .hc .b2 { display:flex; align-items:center; gap:6px; } .hc .b2 + .b2 { margin-top:6px; } .hc .b2 em { font-style:normal; font-size:10px; font-weight:700; color:var(--mute); width:28px; flex:none; } .hc .b2 .bar { flex:1; height:7px; display:flex; gap:3px; } .hc .b2 .bar i { flex:1; border-radius:4px; }
 .hc .viz svg { display:block; width:100%; height:auto; overflow:visible; }
-.tabs { display:flex; gap:6px; margin:2px 0 2px; }
+.tabs { display:flex; gap:6px; margin:0; }
+.top { gap:10px; } .top > div:first-child { min-width:0; } .top h1 { white-space:nowrap; } .top p { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.tr { display:flex; align-items:center; gap:6px; flex:none; }
+@media (max-width:440px) { .tabs button { height:30px; padding:0 10px; font-size:12px; } .top h1 { font-size:17px; } .tr { gap:4px; } .tabs { gap:4px; } }
 .tabs button { height:32px; padding:0 14px; border-radius:999px; border:0; background:var(--card); color:var(--sub); font:inherit; font-size:13px; font-weight:700; cursor:pointer; }
 .tabs button.on { background:var(--txt); color:var(--bg); }
 .warn, .tip { display:flex; align-items:center; gap:8px; border-radius:14px; padding:10px 14px; font-size:13px; font-weight:600; }
@@ -200,7 +203,7 @@ function paint(F, A, nm, K) {
   var tabs = '<div class="tabs">' + ['gps', 'home', 'work'].filter(function (k) { return SPOTS[k]; }).map(function (k) { return '<button class="' + (k === SPOT ? 'on' : '') + '" onclick="setSpot(\'' + k + '\')">' + SPOTS[k].nm + '</button>'; }).join('') + '</div>';
   var pn = K && K.place && (K.place.gu || K.place.dong) ? [K.place.gu, K.place.dong].filter(Boolean).join(' ') : nm;
   html += '<div class="top"><div><h1>' + (now.getMonth() + 1) + '월 ' + now.getDate() + '일 ' + days[now.getDay()] + '요일</h1><p>' + pn + ' · ' + String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0') + ' 기준</p></div>'
-    + '<button class="rf" aria-label="새로고침" onclick="load(1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button></div>' + tabs;
+    + '<div class="tr">' + tabs + '<button class="rf" aria-label="새로고침" onclick="load(1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button></div></div>';   // 2026-11-29 실장님: 지금 위치 · 도화동 · 합정동은 새로고침 옆
   // 2026-11-29 실장님: 2열 배치 [현재 | 강수량] [그래프] [미세먼지 | 자외선] [습도 | 풍속] [일출·일몰]. 색은 막대·그래프에만, 글자는 검정
   // 2026-11-29 실장님: 반쪽 카드는 모두 같은 틀 — 제목 / 큰 값(.big) / 설명(.lv) / 막대 자리(.sc) / 메모(.nt) — 라서 나란히 놓인 카드의 줄 높이가 맞음
   var card = function (t, big, lv, viz, nt, sub) { return '<div class="card hc"><h2>' + t + '</h2><div class="big">' + big + '</div><div class="lv">' + lv + '</div>' + (sub ? '<div class="sub">' + sub + '</div>' : '') + (viz ? '<div class="viz">' + viz + '</div>' : '') + '<div class="nt">' + nt + '</div></div>'; };
