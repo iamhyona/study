@@ -246,7 +246,7 @@ function paint(F, A, nm, K) {
   var oak = pv(po && po.oak), pine = pv(po && po.pine), weed = pv(po && po.weed), pIn = oak != null || pine != null || weed != null;
   var pbar = function (t, l) { var o = '<div class="b2"><em>' + t + '</em><div class="bar">'; for (var i = 0; i < 4; i++) o += '<i style="background:' + PAL.pm[i] + ';opacity:' + (i === l ? 1 : .18) + '"></i>'; return o + '</div></div>'; };
   var pol = pIn ? card('꽃가루', oak != null ? PON[oak] : '-', '참나무 기준', pbar('참나무', oak == null ? -1 : oak) + pbar('소나무', pine == null ? -1 : pine) + pbar('잡초', weed == null ? -1 : weed), '자작나무 계열과 교차반응')
-    : card('꽃가루', '시즌 아님', '나무 4~6월 · 잡초 8~10월', '', '자작나무 계열은 3월부터 주의');
+    : card('꽃가루', '시즌 아님', '나무 3~6월 · 잡초 8~10월', '', '참나무 = 자작나무 계열 교차반응');
   // 오존 (에어코리아 측정소, ppm)
   var o3 = K && K.air && K.air.o3 != null ? K.air.o3 : null, ol = o3 == null ? -1 : o3 <= .03 ? 0 : o3 <= .09 ? 1 : o3 <= .15 ? 2 : 3;
   var ozc = card('오존', ol < 0 ? '-' : PMN[ol], o3 == null ? '측정값 없음' : o3 + 'ppm', ol < 0 ? '' : scale(4, ol, PAL.pm), '봄·여름 오후에 높아져요');
