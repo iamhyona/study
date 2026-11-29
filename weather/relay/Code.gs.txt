@@ -9,6 +9,10 @@ var CACHE_MIN = 10;
 function doGet(e) {
   var p = (e && e.parameter) || {};
   if (p.debug === 'air') return ContentService.createTextOutput(JSON.stringify(debugAir_())).setMimeType(ContentService.MimeType.JSON);
+  // 아침 시리용: once=1 이면 오전 5시 이후 하루 한 번만 문장, 그 외엔 빈 글 (2026-11-29)
+  if (p.say && p.once) { var pr = PropertiesService.getScriptProperties(), kn = kst_(new Date()), dd = ymd_(kn);
+    if (kn.getUTCHours() < 5 || pr.getProperty('SAID_DAY') === dd) return ContentService.createTextOutput('');
+    pr.setProperty('SAID_DAY', dd); }
   var la = parseFloat(p.lat || '37.5563'), lo = parseFloat(p.lon || '126.9086');
   var ck = 'w10:' + la.toFixed(2) + ':' + lo.toFixed(2);
   var cache = CacheService.getScriptCache(), hit = cache.get(ck);
