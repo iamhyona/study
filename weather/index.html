@@ -160,15 +160,20 @@ function paint(F, A, nm) {
 
 function chart(h, nowIdx) {
   var s = 24, T = h.temperature_2m.slice(s, s + 24), P = h.precipitation_probability.slice(s, s + 24);
-  var W = 480, H = 170, L = 6, Rr = 6, top = 28, bot = 120, pb = 150;
+  var W = 480, H = 188, L = 6, Rr = 6, top = 28, bot = 112;
   var mx = Math.max.apply(null, T), mn = Math.min.apply(null, T); if (mx - mn < 4) { mx += 2; mn -= 2; }
   var x = function (i) { return L + i * (W - L - Rr) / 23; }, y = function (v) { return top + (mx - v) / (mx - mn) * (bot - top); };
   var ni = nowIdx - s, out = '<svg viewBox="0 0 ' + W + ' ' + (H + 6) + '">';
-  // 강수확률 막대
-  P.forEach(function (p, i) { if (p > 0) { var bh = p / 100 * 26; out += '<rect x="' + (x(i) - 5) + '" y="' + (pb - bh) + '" width="10" height="' + bh + '" rx="2" fill="' + (p >= 50 ? '#3182f6' : 'var(--line)') + '"/>'; } });
-  out += '<line x1="' + L + '" x2="' + (W - Rr) + '" y1="' + pb + '" y2="' + pb + '" stroke="var(--line)" stroke-width="1"/>';
+  // 강수확률 줄 (2026-11-29 실장님): 기온 선 아래 시간별 칸, 칸이 찬 만큼 확률. 50% 이상은 파랑, 0%만 있는 날은 문구로
+  var py = 142, ph = 20, pmax = Math.max.apply(null, P);
+  P.forEach(function (p, i) { var cw = (W - L - Rr) / 24 - 2, cx0 = L + i * (W - L - Rr) / 24 + 1, fh = p / 100 * ph;
+    out += '<rect x="' + cx0.toFixed(1) + '" y="' + py + '" width="' + cw.toFixed(1) + '" height="' + ph + '" rx="2" fill="var(--trk)"/>';
+    if (p > 0) out += '<rect x="' + cx0.toFixed(1) + '" y="' + (py + ph - fh).toFixed(1) + '" width="' + cw.toFixed(1) + '" height="' + fh.toFixed(1) + '" rx="2" fill="' + (p >= 50 ? '#3182f6' : 'var(--faint)') + '"/>';
+    if (p >= 10 && (i === P.indexOf(pmax) || (i % 3 === 0 && Math.abs(i - P.indexOf(pmax)) > 2))) out += '<text x="' + (cx0 + cw / 2).toFixed(1) + '" y="' + (py - 4) + '" text-anchor="middle" font-size="10" font-weight="700" fill="' + (p >= 50 ? '#3182f6' : 'var(--mute)') + '">' + p + '%</text>';
+  });
+  if (pmax === 0) out += '<text x="' + (W / 2) + '" y="' + (py + 14) + '" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--mute)">강수확률 종일 0% · 비 소식 없어요</text>';
   // 지금 점선
-  if (ni >= 0 && ni < 24) out += '<line x1="' + x(ni) + '" x2="' + x(ni) + '" y1="12" y2="' + pb + '" stroke="var(--faint)" stroke-width="1" stroke-dasharray="3 3"/>';
+  if (ni >= 0 && ni < 24) out += '<line x1="' + x(ni) + '" x2="' + x(ni) + '" y1="12" y2="' + (py - 2) + '" stroke="var(--faint)" stroke-width="1" stroke-dasharray="3 3"/>';
   // 기온 선 (지난 시간은 흐리게)
   var pts = T.map(function (v, i) { return x(i).toFixed(1) + ',' + y(v).toFixed(1); });
   out += '<polyline points="' + pts.join(' ') + '" fill="none" stroke="var(--faint)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>';
