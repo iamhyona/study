@@ -13,27 +13,28 @@
 html.dk { --bg:#101318; --card:#1a1f27; --txt:#f2f4f6; --sub:#c4cad2; --mute:#8b95a1; --faint:#5c6673; --line:#2a313c; --trk:#262d38; --on:#d1d6db; }
 * { box-sizing:border-box; margin:0; padding:0; }
 html, body { background:var(--bg); color:var(--txt); font-family:'Pretendard Variable', Pretendard, -apple-system, sans-serif; -webkit-font-smoothing:antialiased; -webkit-text-size-adjust:100%; }
-body { padding:max(20px, env(safe-area-inset-top)) 16px max(28px, env(safe-area-inset-bottom)); transition:background .3s; }
-.wrap { max-width:520px; margin:0 auto; display:flex; flex-direction:column; gap:12px; }
-.top { display:flex; align-items:flex-end; justify-content:space-between; padding:4px 4px 8px; }
-.top h1 { font-size:22px; font-weight:800; letter-spacing:-.3px; }
-.top p { font-size:13px; color:var(--mute); font-weight:500; margin-top:4px; }
-.rf { width:36px; height:36px; border-radius:50%; border:0; background:var(--card); color:var(--sub); display:grid; place-items:center; cursor:pointer; }
+body { padding:max(14px, env(safe-area-inset-top)) 14px max(28px, env(safe-area-inset-bottom)); transition:background .3s; }
+.wrap { max-width:520px; margin:0 auto; display:flex; flex-direction:column; gap:10px; }
+.top { display:flex; align-items:center; justify-content:space-between; padding:0 4px 2px; }
+.top h1 { font-size:18px; font-weight:800; letter-spacing:-.3px; }
+.top p { font-size:12px; color:var(--mute); font-weight:500; margin-top:2px; }
+.rf { width:32px; height:32px; border-radius:50%; border:0; background:var(--card); color:var(--sub); display:grid; place-items:center; cursor:pointer; }
 .rf svg { width:18px; height:18px; } .rf.spin svg { animation:sp 1s linear infinite; } @keyframes sp { to { transform:rotate(360deg); } }
-.card { background:var(--card); border-radius:20px; padding:20px; }
-.card h2 { font-size:13px; font-weight:700; color:var(--mute); margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; }
+.card { background:var(--card); border-radius:18px; padding:16px 18px; }
+.card h2 { font-size:13px; font-weight:700; color:var(--mute); margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; }
 .card h2 span { font-weight:600; color:var(--faint); }
-.hero { display:flex; align-items:center; gap:20px; padding:24px 22px; }
-.hero .ic { width:76px; height:76px; flex:none; } .hero .ic svg { width:100%; height:100%; }
-.hero .tm { font-size:64px; font-weight:800; letter-spacing:-2px; line-height:1; }
-.hero .cd { font-size:17px; font-weight:700; margin-top:6px; }
-.hero .hl { font-size:13px; color:var(--mute); font-weight:500; margin-top:4px; white-space:nowrap; }
-.hero .yd { display:inline-block; margin-top:10px; font-size:12.5px; font-weight:700; color:var(--sub); background:var(--trk); border-radius:999px; padding:5px 10px; white-space:nowrap; }
+.hero { display:flex; align-items:center; gap:16px; padding:16px 18px; }
+.hero .ic { width:56px; height:56px; flex:none; } .hero .ic svg { width:100%; height:100%; }
+.hero .tm { font-size:46px; font-weight:800; letter-spacing:-1.5px; line-height:1; }
+.hero .cd { font-size:15px; font-weight:700; }
+.hero .hl { font-size:12.5px; color:var(--mute); font-weight:500; margin-top:3px; white-space:nowrap; }
+.hero .yd { display:inline-block; margin-top:6px; font-size:11.5px; font-weight:700; color:var(--sub); background:var(--trk); border-radius:999px; padding:3px 9px; white-space:nowrap; }
+.hero .tw { display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; }
 .chart svg { display:block; height:auto; overflow:visible; }
-.cs { overflow-x:auto; overflow-y:hidden; margin:0 -20px; padding:0 20px; scrollbar-width:none; -webkit-overflow-scrolling:touch; overscroll-behavior-x:contain; }
+.cs { overflow-x:auto; overflow-y:hidden; margin:0 -18px; padding:0 18px; scrollbar-width:none; -webkit-overflow-scrolling:touch; overscroll-behavior-x:contain; }
 .cs::-webkit-scrollbar { display:none; }
-.grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
-.grid .card { padding:18px; min-width:0; }
+.grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.grid .card { padding:16px; min-width:0; }
 .big { font-size:28px; font-weight:800; letter-spacing:-.5px; white-space:nowrap; }
 .big small { font-size:15px; font-weight:700; margin-left:2px; }
 .lv { font-size:14px; font-weight:700; color:var(--sub); margin-top:2px; white-space:nowrap; }
@@ -51,7 +52,7 @@ body { padding:max(20px, env(safe-area-inset-top)) 16px max(28px, env(safe-area-
 .pm .row b.bad { color:var(--red); }
 .pm .sc { margin-top:6px; }
 .dn { display:flex; justify-content:center; margin-top:4px; }
-.dn svg { width:112px; height:112px; }
+.dn svg { width:96px; height:96px; }
 .wd { display:flex; align-items:center; gap:12px; }
 .wd svg { width:44px; height:44px; flex:none; }
 .sun svg { display:block; width:100%; height:auto; }
@@ -168,7 +169,7 @@ function paint(F, A, nm, K) {
   var html = '';
   html += '<div class="top"><div><h1>' + (now.getMonth() + 1) + '월 ' + now.getDate() + '일 ' + days[now.getDay()] + '요일</h1><p>' + nm + ' · ' + String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0') + ' 기준</p></div>'
     + '<button class="rf" aria-label="새로고침" onclick="load(1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button></div>';
-  html += '<div class="card hero"><div class="ic">' + ic + '</div><div><div class="tm">' + R(c.temperature_2m) + '°</div><div class="cd">' + nmw[0] + ' · 체감 ' + R(c.apparent_temperature) + '°</div>'
+  html += '<div class="card hero"><div class="ic">' + ic + '</div><div><div class="tw"><div class="tm">' + R(c.temperature_2m) + '°</div><div class="cd">' + nmw[0] + ' · 체감 ' + R(c.apparent_temperature) + '°</div></div>'
     + '<div class="hl">최고 ' + R(d.temperature_2m_max[ti]) + '° · 최저 ' + R(d.temperature_2m_min[ti]) + '°</div>' + (ydTxt ? '<span class="yd">' + ydTxt + '</span>' : '') + '</div></div>';
   html += '<div class="card chart"><h2>하늘 · 기온 · 강수<span>넘겨서 모레까지</span></h2><div class="cs">' + chart(h, idx) + '</div></div>';
 
@@ -226,15 +227,15 @@ function sky(h, i) {
 function chart(h, nowIdx) {
   // 2026-11-29 실장님: 한 화면 24시간, 좌우로 넘기면 모레 밤까지
   var s = Math.max(0, nowIdx - 8), e = Math.min(h.time.length, s + 24 * 3), n = e - s, T = h.temperature_2m.slice(s, e), P = h.precipitation_probability.slice(s, e), MM = h.precipitation.slice(s, e);
-  var W = 480 * (n - 1) / 23, H = 236, L = 14, Rr = 14, top = 84, bot = 150, py = 172, ph = 18;
+  var W = 480 * (n - 1) / 23, H = 206, L = 14, Rr = 14, top = 74, bot = 128, py = 148, ph = 16;
   var mx = Math.max.apply(null, T), mn = Math.min.apply(null, T); if (mx - mn < 4) { mx += 2; mn -= 2; }
   var x = function (i) { return L + i * (W - L - Rr) / (n - 1); }, y = function (v) { return top + (mx - v) / (mx - mn) * (bot - top); };
   var ni = nowIdx - s, out = '<svg viewBox="0 0 ' + W.toFixed(1) + ' ' + H + '" style="width:' + (100 * (n - 1) / 23).toFixed(2) + '%">';
   // 하늘 아이콘 + 강수량 (2시간 묶음)
   for (var i = 0; i < n; i += 2) {
     var k = s + i, mm = (MM[i] || 0) + (MM[i + 1] || 0), xx = x(i);
-    out += '<g transform="translate(' + (xx - 12).toFixed(1) + ' 14)" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + SKY[sky(h, k)] + '</g>';
-    if (mm >= 0.1) out += '<text x="' + xx.toFixed(1) + '" y="56" text-anchor="middle" font-size="10" font-weight="700" fill="#3182f6">' + (Math.round(mm * 10) / 10) + 'mm</text>';
+    out += '<g transform="translate(' + (xx - 12).toFixed(1) + ' 10)" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + SKY[sky(h, k)] + '</g>';
+    if (mm >= 0.1) out += '<text x="' + xx.toFixed(1) + '" y="52" text-anchor="middle" font-size="10" font-weight="700" fill="#3182f6">' + (Math.round(mm * 10) / 10) + 'mm</text>';
   }
   // 강수확률 칸
   var pmax = Math.max.apply(null, P), cw = (W - L - Rr) / (n - 1);
@@ -246,7 +247,7 @@ function chart(h, nowIdx) {
   if (pmax >= 10) out += '<text x="' + Math.min(W - 20, Math.max(20, x(pi))).toFixed(1) + '" y="' + (py - 5) + '" text-anchor="middle" font-size="10" font-weight="700" fill="' + (pmax >= 50 ? '#3182f6' : 'var(--mute)') + '">' + pmax + '%</text>';
   if (pmax === 0) out += '<text x="' + x(Math.min(n - 1, 12)).toFixed(1) + '" y="' + (py + 13) + '" text-anchor="middle" font-size="11" font-weight="700" fill="var(--mute)">강수확률 0% · 비 소식 없어요</text>';
   // 지금 점선
-  if (ni >= 0 && ni < n) out += '<line x1="' + x(ni) + '" x2="' + x(ni) + '" y1="66" y2="' + (py - 2) + '" stroke="var(--faint)" stroke-width="1" stroke-dasharray="3 3"/>';
+  if (ni >= 0 && ni < n) out += '<line x1="' + x(ni) + '" x2="' + x(ni) + '" y1="60" y2="' + (py - 2) + '" stroke="var(--faint)" stroke-width="1" stroke-dasharray="3 3"/>';
   // 기온 선 (지난 시간은 흐리게)
   var pts = T.map(function (v, i) { return x(i).toFixed(1) + ',' + y(v).toFixed(1); });
   out += '<polyline points="' + pts.join(' ') + '" fill="none" stroke="var(--faint)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>';
