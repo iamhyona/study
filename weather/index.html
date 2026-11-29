@@ -62,6 +62,16 @@ body { padding:max(14px, env(safe-area-inset-top)) 14px max(28px, env(safe-area-
 .full { grid-column:1 / -1; }
 .msg { text-align:center; color:var(--mute); font-size:14px; padding:60px 0; }
 .ft { text-align:center; font-size:11px; color:var(--faint); padding:8px 0 0; }
+/* 반쪽 카드 공통 틀: 줄마다 높이 고정 */
+.hc .big { height:40px; line-height:40px; font-size:30px; display:flex; align-items:baseline; }
+.hc .big small { margin-left:3px; }
+.hc .big .bi { width:34px; height:34px; flex:none; display:block; align-self:center; margin-right:8px; } .hc .big .bi svg { width:100%; height:100%; display:block; }
+.hc .lv { height:22px; line-height:22px; margin-top:2px; overflow:hidden; text-overflow:ellipsis; }
+.hc .lv .u { font-size:11px; color:var(--mute); font-weight:600; margin-left:3px; }
+.hc .sc { height:26px; margin-top:8px; display:flex; flex-direction:column; justify-content:center; }
+.hc .sct { font-size:13px; color:var(--mute); font-weight:600; white-space:nowrap; }
+.hc .sc.two { gap:5px; } .hc .b2 { display:flex; align-items:center; gap:6px; } .hc .b2 em { font-style:normal; font-size:10px; font-weight:700; color:var(--mute); width:28px; flex:none; } .hc .b2 .bar { flex:1; height:7px; display:flex; gap:3px; } .hc .b2 .bar i { flex:1; border-radius:4px; }
+.hc .nt { height:18px; line-height:18px; margin-top:8px; }
 @media (min-width:700px) { body { padding-top:40px; } }
 </style>
 </head>
@@ -93,12 +103,12 @@ var PAL = {
   pm: ['#3182F6', '#20B26C', '#FF8A00', '#F04452'],             // 좋음 · 보통 · 나쁨 · 매우 나쁨 (에어코리아 색 체계)
   uv: ['#20B26C', '#F5B400', '#FF8A00', '#F04452', '#8B5CF6'],  // 낮음 · 보통 · 높음 · 매우 높음 · 위험 (기상청)
   hu: ['#FF8A00', '#20B26C', '#3182F6'],                        // 건조 · 쾌적 · 습함
-  rain: ['#B0B8C1', '#7FB2F9', '#3182F6', '#1B64DA', '#123E8C'], // 0~19 · 20~39 · 40~59 · 60~79 · 80%~
-  wind: ['#20B26C', '#F5B400', '#FF8A00', '#F04452']            // 약함 · 조금 강함 · 강함 · 매우 강함
+  rain: ['#C9DDFB', '#7FB2F9', '#3182F6', '#1B64DA', '#123E8C'], // 0~19 · 20~39 · 40~59 · 60~79 · 80%~
+  wind: ['#9FD8E6', '#4FB3CC', '#1C88A8', '#0B5A73']            // 약함 · 조금 강함 · 강함 · 매우 강함 (한 색 농도, 2026-11-29 실장님)
 };
-function scale(n, on, pal, labels) {
+function scale(n, on, pal, labels, cum) { // cum: 한 색 농도 — 지금 단계까지 차오르는 막대 (강수·바람)
   var s = '<div class="sc"><div class="bar">';
-  for (var i = 0; i < n; i++) s += '<i style="background:' + pal[i] + ';opacity:' + (i === on ? 1 : .18) + '"></i>';
+  for (var i = 0; i < n; i++) s += '<i style="background:' + (cum ? (i <= on ? pal[i] : 'var(--trk)') : pal[i]) + ';opacity:' + (cum || i === on ? 1 : .18) + '"></i>';
   return s + '</div>' + (labels ? '<div class="lb">' + labels.map(function (l) { return '<span>' + l + '</span>'; }).join('') + '</div>' : '') + '</div>';
 }
 function col(pal, l) { return l < 0 ? '' : ' style="color:' + pal[l] + '"'; }
@@ -171,32 +181,29 @@ function paint(F, A, nm, K) {
   html += '<div class="top"><div><h1>' + (now.getMonth() + 1) + '월 ' + now.getDate() + '일 ' + days[now.getDay()] + '요일</h1><p>' + nm + ' · ' + String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0') + ' 기준</p></div>'
     + '<button class="rf" aria-label="새로고침" onclick="load(1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button></div>';
   // 2026-11-29 실장님: 2열 배치 [현재 | 강수량] [그래프] [미세먼지 | 자외선] [습도 | 풍속] [일출·일몰]. 색은 막대·그래프에만, 글자는 검정
-  var cur = '<div class="card hero"><div class="hr1"><div class="ic">' + ic + '</div><div class="tm">' + R(c.temperature_2m) + '°</div></div>'
-    + '<div class="cd">' + nmw[0] + ' · 체감 ' + R(c.apparent_temperature) + '°</div>'
-    + '<div class="hl">최고 ' + R(d.temperature_2m_max[ti]) + '° · 최저 ' + R(d.temperature_2m_min[ti]) + '°</div>' + (ydTxt ? '<span class="yd">' + ydTxt + '</span>' : '') + '</div>';
+  // 2026-11-29 실장님: 반쪽 카드는 모두 같은 틀 — 제목 / 큰 값(.big) / 설명(.lv) / 막대 자리(.sc) / 메모(.nt) — 라서 나란히 놓인 카드의 줄 높이가 맞음
+  var card = function (t, big, lv, sc, nt) { return '<div class="card hc"><h2>' + t + '</h2><div class="big">' + big + '</div><div class="lv">' + lv + '</div>' + sc + '<div class="nt">' + nt + '</div></div>'; };
+  var line = function (t) { return '<div class="sc"><div class="sct">' + t + '</div></div>'; };
+  var cur = card('지금', '<span class="bi">' + ic + '</span>' + R(c.temperature_2m) + '°', nmw[0] + ' · 체감 ' + R(c.apparent_temperature) + '°',
+    line('최고 ' + R(d.temperature_2m_max[ti]) + '° · 최저 ' + R(d.temperature_2m_min[ti]) + '°'), ydTxt);
   // 강수
   var ps = r1(d.precipitation_sum[ti] || 0), pp = d.precipitation_probability_max[ti], rl = pp == null ? -1 : Math.min(4, Math.floor(pp / 20));
-  var rain = '<div class="card"><h2>강수량</h2><div class="big">' + ps + '<small>mm</small></div><div class="lv">최대 확률 ' + (pp == null ? '-' : pp + '%') + '</div>'
-    + scale(5, rl, PAL.rain) + '<div class="nt">' + (pp >= 60 ? '우산 챙기세요' : pp >= 30 ? '작은 우산 챙기세요' : '비 소식 없어요') + '</div></div>';
-  // 미세먼지
-  var p10 = a.pm10 != null ? R(a.pm10) : null, p25 = a.pm2_5 != null ? R(a.pm2_5) : null, l10 = pmLv(p10, [30, 80, 150]), l25 = pmLv(p25, [15, 35, 75]);
-  var pmRow = function (t, v, l) { return '<div><div class="row"><b>' + t + ' ' + (l < 0 ? '-' : PMN[l]) + '</b><span>' + (v == null ? '' : v) + '</span></div>' + scale(4, l, PAL.pm) + '</div>'; };
-  var pm = '<div class="card"><h2>미세먼지<span>㎍/㎥</span></h2><div class="pm">' + pmRow('미세', p10, l10) + pmRow('초미세', p25, l25) + '</div></div>';
+  var rain = card('강수량', ps + '<small>mm</small>', '최대 확률 ' + (pp == null ? '-' : pp + '%'), scale(5, rl, PAL.rain, null, 1), pp >= 60 ? '우산 챙기세요' : pp >= 30 ? '작은 우산 챙기세요' : '비 소식 없어요');
+  // 미세먼지: 큰 값은 둘 중 나쁜 쪽, 막대는 미세·초미세 두 줄
+  var p10 = a.pm10 != null ? R(a.pm10) : null, p25 = a.pm2_5 != null ? R(a.pm2_5) : null, l10 = pmLv(p10, [30, 80, 150]), l25 = pmLv(p25, [15, 35, 75]), lw = Math.max(l10, l25);
+  var bar2 = function (t, l) { var o = '<div class="b2"><em>' + t + '</em><div class="bar">'; for (var i = 0; i < 4; i++) o += '<i style="background:' + PAL.pm[i] + ';opacity:' + (i === l ? 1 : .18) + '"></i>'; return o + '</div></div>'; };
+  var pm = card('미세먼지', lw < 0 ? '-' : PMN[lw], '미세 ' + (p10 == null ? '-' : p10) + ' · 초미세 ' + (p25 == null ? '-' : p25),
+    '<div class="sc two">' + bar2('미세', l10) + bar2('초미세', l25) + '</div>', (K && K.air && K.air.station ? K.air.station + ' 측정소' : '가까운 측정소') + ' · ㎍/㎥');
   // 자외선
   var uv = c.uv_index != null ? r1(c.uv_index) : null, uvm = d.uv_index_max[ti], ul = uvLv(uv || 0), ulm = uvLv(uvm || 0);
-  var uvc = '<div class="card"><h2>자외선</h2><div class="big">' + UVN[ul] + '</div><div class="lv">지수 ' + (uv == null ? '-' : uv) + '</div>' + scale(5, ul, PAL.uv)
-    + '<div class="nt">오늘 최고 ' + r1(uvm) + ' · ' + UVN[ulm] + '</div></div>';
-  // 습도 도넛
-  var hu = R(c.relative_humidity_2m), C = 2 * Math.PI * 42, hl = hu < 30 ? 0 : hu > 70 ? 2 : 1;
-  var huc = '<div class="card"><h2>습도</h2><div class="dn"><svg viewBox="0 0 112 112"><circle cx="56" cy="56" r="42" fill="none" stroke="var(--trk)" stroke-width="12"/>'
-    + '<circle cx="56" cy="56" r="42" fill="none" stroke="' + PAL.hu[hl] + '" stroke-width="12" stroke-linecap="round" stroke-dasharray="' + (C * hu / 100).toFixed(1) + ' ' + C.toFixed(1) + '" transform="rotate(-90 56 56)"/>'
-    + '<text x="56" y="62" text-anchor="middle" font-size="22" font-weight="800" fill="var(--txt)" font-family="Pretendard Variable, Pretendard, sans-serif">' + hu + '%</text></svg></div>'
-    + '<div class="nt" style="text-align:center">' + ['건조해요', '쾌적해요', '습해요'][hl] + '</div></div>';
+  var uvc = card('자외선', UVN[ul], '지수 ' + (uv == null ? '-' : uv), scale(5, ul, PAL.uv), '오늘 최고 ' + r1(uvm) + ' · ' + UVN[ulm]);
+  // 습도
+  var hu = R(c.relative_humidity_2m), hl = hu < 30 ? 0 : hu > 70 ? 2 : 1;
+  var huc = card('습도', hu + '<small>%</small>', ['건조해요', '쾌적해요', '습해요'][hl], scale(3, hl, PAL.hu), '건조 · 쾌적 40~60% · 습함');
   // 바람
   var ws = r1(c.wind_speed_10m), wd = c.wind_direction_10m || 0, wl = ws < 4 ? 0 : ws < 9 ? 1 : ws < 14 ? 2 : 3, wc = PAL.wind[wl];
-  var wnd = '<div class="card"><h2>풍속</h2><div class="wd"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="20" fill="none" stroke="var(--trk)" stroke-width="2"/>'
-    + '<g transform="rotate(' + (wd + 180) + ' 22 22)"><path d="M22 8l6 14h-12z" fill="' + wc + '"/><path d="M22 22v14" stroke="' + wc + '" stroke-width="2.5" stroke-linecap="round"/></g></svg>'
-    + '<div><div class="big">' + ws + '<small>m/s</small></div><div class="lv">' + ['약함', '조금 강함', '강함', '매우 강함'][wl] + '</div></div></div>' + scale(4, wl, PAL.wind) + '<div class="nt">' + dirName(wd) + '</div></div>';
+  var arrow = '<span class="bi"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="20" fill="none" stroke="var(--trk)" stroke-width="2.5"/><g transform="rotate(' + (wd + 180) + ' 22 22)"><path d="M22 8l6 14h-12z" fill="' + wc + '"/><path d="M22 22v14" stroke="' + wc + '" stroke-width="3" stroke-linecap="round"/></g></svg></span>';
+  var wnd = card('풍속', arrow + ws + '<small>m/s</small>', ['약함', '조금 강함', '강함', '매우 강함'][wl], scale(4, wl, PAL.wind, null, 1), dirName(wd));
   var sun = '<div class="card full sun"><h2>일출 · 일몰</h2>' + sunArc(sr, ss, now) + '<div class="tt"><div>일출<b>' + hm(sr) + '</b></div><div style="text-align:right">일몰<b>' + hm(ss) + '</b></div></div></div>';
   var chartC = '<div class="card full chart"><h2>하늘 · 기온 · 강수<span>넘겨서 모레까지</span></h2><div class="cs">' + chart(h, idx) + '</div></div>';
   html += '<div class="grid">' + cur + rain + chartC + pm + uvc + huc + wnd + sun + '</div>';
