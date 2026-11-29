@@ -23,10 +23,11 @@ body { padding:max(14px, env(safe-area-inset-top)) 14px max(28px, env(safe-area-
 .card { background:var(--card); border-radius:18px; padding:16px 18px; }
 .card h2 { font-size:13px; font-weight:700; color:var(--mute); margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; }
 .card h2 span { font-weight:600; color:var(--faint); }
-.hero { display:flex; align-items:center; gap:16px; padding:16px 18px; }
-.hero .ic { width:56px; height:56px; flex:none; } .hero .ic svg { width:100%; height:100%; }
-.hero .tm { font-size:46px; font-weight:800; letter-spacing:-1.5px; line-height:1; }
-.hero .cd { font-size:15px; font-weight:700; }
+.hero { padding:16px; min-width:0; }
+.hero .hr1 { display:flex; align-items:center; gap:8px; margin-bottom:6px; }
+.hero .ic { width:40px; height:40px; flex:none; } .hero .ic svg { width:100%; height:100%; }
+.hero .tm { font-size:40px; font-weight:800; letter-spacing:-1.5px; line-height:1; }
+.hero .cd { font-size:14px; font-weight:700; white-space:nowrap; }
 .hero .hl { font-size:12.5px; color:var(--mute); font-weight:500; margin-top:3px; white-space:nowrap; }
 .hero .yd { display:inline-block; margin-top:6px; font-size:11.5px; font-weight:700; color:var(--sub); background:var(--trk); border-radius:999px; padding:3px 9px; white-space:nowrap; }
 .hero .tw { display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; }
@@ -46,9 +47,9 @@ body { padding:max(14px, env(safe-area-inset-top)) 14px max(28px, env(safe-area-
 .sc .bar i { flex:1; border-radius:4px; background:var(--trk); }
 .sc .bar i.on { background:var(--on); } .sc .bar i.on.bad { background:var(--red); }
 .sc .lb { display:flex; justify-content:space-between; font-size:10.5px; color:var(--faint); margin-top:5px; font-weight:600; }
-.pm { display:flex; flex-direction:column; gap:14px; }
+.pm { display:flex; flex-direction:column; gap:12px; }
 .pm .row { display:flex; justify-content:space-between; align-items:baseline; }
-.pm .row b { font-size:15px; font-weight:800; } .pm .row span { font-size:12px; color:var(--mute); font-weight:600; }
+.pm .row b { font-size:14px; font-weight:800; white-space:nowrap; } .pm .row span { font-size:12px; color:var(--mute); font-weight:600; }
 .pm .row b.bad { color:var(--red); }
 .pm .sc { margin-top:6px; }
 .dn { display:flex; justify-content:center; margin-top:4px; }
@@ -164,42 +165,42 @@ function paint(F, A, nm, K) {
   // 어제 이 시각과 비교
   var ct = c.time.slice(0, 13) + ':00', idx = h.time.indexOf(ct), yv = idx >= 24 ? h.temperature_2m[idx - 24] : null;
   var dv = yv == null ? null : R(c.temperature_2m) - R(yv);
-  var ydTxt = dv == null ? '' : '어제 이 시각보다 ' + (dv === 0 ? '비슷해요' : Math.abs(dv) + '° ' + (dv > 0 ? '높아요' : '낮아요'));
+  var ydTxt = dv == null ? '' : '어제보다 ' + (dv === 0 ? '비슷해요' : Math.abs(dv) + '° ' + (dv > 0 ? '높아요' : '낮아요'));
   var days = ['일', '월', '화', '수', '목', '금', '토'];
   var html = '';
   html += '<div class="top"><div><h1>' + (now.getMonth() + 1) + '월 ' + now.getDate() + '일 ' + days[now.getDay()] + '요일</h1><p>' + nm + ' · ' + String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0') + ' 기준</p></div>'
     + '<button class="rf" aria-label="새로고침" onclick="load(1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button></div>';
-  html += '<div class="card hero"><div class="ic">' + ic + '</div><div><div class="tw"><div class="tm">' + R(c.temperature_2m) + '°</div><div class="cd">' + nmw[0] + ' · 체감 ' + R(c.apparent_temperature) + '°</div></div>'
-    + '<div class="hl">최고 ' + R(d.temperature_2m_max[ti]) + '° · 최저 ' + R(d.temperature_2m_min[ti]) + '°</div>' + (ydTxt ? '<span class="yd">' + ydTxt + '</span>' : '') + '</div></div>';
-  html += '<div class="card chart"><h2>하늘 · 기온 · 강수<span>넘겨서 모레까지</span></h2><div class="cs">' + chart(h, idx) + '</div></div>';
-
-  // 미세먼지
-  var p10 = a.pm10 != null ? R(a.pm10) : null, p25 = a.pm2_5 != null ? R(a.pm2_5) : null, l10 = pmLv(p10, [30, 80, 150]), l25 = pmLv(p25, [15, 35, 75]);
-  var pmRow = function (t, v, l) { return '<div><div class="row"><b' + col(PAL.pm, l) + '>' + t + ' ' + (l < 0 ? '-' : PMN[l]) + '</b><span>' + (v == null ? '' : v + '㎍/㎥') + '</span></div>' + scale(4, l, PAL.pm) + '</div>'; };
-  html += '<div class="grid">';
-  html += '<div class="card full"><h2>미세먼지<span>좋음 · 보통 · 나쁨 · 매우 나쁨</span></h2><div class="pm">' + pmRow('미세먼지', p10, l10) + pmRow('초미세먼지', p25, l25) + '</div></div>';
-  // 자외선
-  var uv = c.uv_index != null ? r1(c.uv_index) : null, uvm = d.uv_index_max[ti], ul = uvLv(uv || 0), ulm = uvLv(uvm || 0);
-  html += '<div class="card"><h2>자외선</h2><div class="big"' + col(PAL.uv, ul) + '>' + UVN[ul] + '</div><div class="lv">지수 ' + (uv == null ? '-' : uv) + '</div>' + scale(5, ul, PAL.uv)
-    + '<div class="nt">오늘 최고 ' + r1(uvm) + ' · <b' + col(PAL.uv, ulm) + '>' + UVN[ulm] + '</b></div></div>';
-  // 습도 도넛
-  var hu = R(c.relative_humidity_2m), C = 2 * Math.PI * 42, hl = hu < 30 ? 0 : hu > 70 ? 2 : 1;
-  html += '<div class="card"><h2>습도</h2><div class="dn"><svg viewBox="0 0 112 112"><circle cx="56" cy="56" r="42" fill="none" stroke="var(--trk)" stroke-width="12"/>'
-    + '<circle cx="56" cy="56" r="42" fill="none" stroke="' + PAL.hu[hl] + '" stroke-width="12" stroke-linecap="round" stroke-dasharray="' + (C * hu / 100).toFixed(1) + ' ' + C.toFixed(1) + '" transform="rotate(-90 56 56)"/>'
-    + '<text x="56" y="62" text-anchor="middle" font-size="22" font-weight="800" fill="var(--txt)" font-family="Pretendard Variable, Pretendard, sans-serif">' + hu + '%</text></svg></div>'
-    + '<div class="nt" style="text-align:center"><b' + col(PAL.hu, hl) + '>' + ['건조해요', '쾌적해요', '습해요'][hl] + '</b></div></div>';
+  // 2026-11-29 실장님: 2열 배치 [현재 | 강수량] [그래프] [미세먼지 | 자외선] [습도 | 풍속] [일출·일몰]. 색은 막대·그래프에만, 글자는 검정
+  var cur = '<div class="card hero"><div class="hr1"><div class="ic">' + ic + '</div><div class="tm">' + R(c.temperature_2m) + '°</div></div>'
+    + '<div class="cd">' + nmw[0] + ' · 체감 ' + R(c.apparent_temperature) + '°</div>'
+    + '<div class="hl">최고 ' + R(d.temperature_2m_max[ti]) + '° · 최저 ' + R(d.temperature_2m_min[ti]) + '°</div>' + (ydTxt ? '<span class="yd">' + ydTxt + '</span>' : '') + '</div>';
   // 강수
   var ps = r1(d.precipitation_sum[ti] || 0), pp = d.precipitation_probability_max[ti], rl = pp == null ? -1 : Math.min(4, Math.floor(pp / 20));
-  html += '<div class="card"><h2>강수량</h2><div class="big"' + (rl >= 1 ? col(PAL.rain, rl) : '') + '>' + ps + '<small>mm</small></div><div class="lv">최대 확률 ' + (pp == null ? '-' : pp + '%') + '</div>'
-    + scale(5, rl, PAL.rain, ['0', '', '50', '', '100%']) + '<div class="nt">' + (pp >= 60 ? '우산 챙기세요' : pp >= 30 ? '작은 우산 있으면 좋아요' : '비 소식 없어요') + '</div></div>';
+  var rain = '<div class="card"><h2>강수량</h2><div class="big">' + ps + '<small>mm</small></div><div class="lv">최대 확률 ' + (pp == null ? '-' : pp + '%') + '</div>'
+    + scale(5, rl, PAL.rain) + '<div class="nt">' + (pp >= 60 ? '우산 챙기세요' : pp >= 30 ? '작은 우산 챙기세요' : '비 소식 없어요') + '</div></div>';
+  // 미세먼지
+  var p10 = a.pm10 != null ? R(a.pm10) : null, p25 = a.pm2_5 != null ? R(a.pm2_5) : null, l10 = pmLv(p10, [30, 80, 150]), l25 = pmLv(p25, [15, 35, 75]);
+  var pmRow = function (t, v, l) { return '<div><div class="row"><b>' + t + ' ' + (l < 0 ? '-' : PMN[l]) + '</b><span>' + (v == null ? '' : v) + '</span></div>' + scale(4, l, PAL.pm) + '</div>'; };
+  var pm = '<div class="card"><h2>미세먼지<span>㎍/㎥</span></h2><div class="pm">' + pmRow('미세', p10, l10) + pmRow('초미세', p25, l25) + '</div></div>';
+  // 자외선
+  var uv = c.uv_index != null ? r1(c.uv_index) : null, uvm = d.uv_index_max[ti], ul = uvLv(uv || 0), ulm = uvLv(uvm || 0);
+  var uvc = '<div class="card"><h2>자외선</h2><div class="big">' + UVN[ul] + '</div><div class="lv">지수 ' + (uv == null ? '-' : uv) + '</div>' + scale(5, ul, PAL.uv)
+    + '<div class="nt">오늘 최고 ' + r1(uvm) + ' · ' + UVN[ulm] + '</div></div>';
+  // 습도 도넛
+  var hu = R(c.relative_humidity_2m), C = 2 * Math.PI * 42, hl = hu < 30 ? 0 : hu > 70 ? 2 : 1;
+  var huc = '<div class="card"><h2>습도</h2><div class="dn"><svg viewBox="0 0 112 112"><circle cx="56" cy="56" r="42" fill="none" stroke="var(--trk)" stroke-width="12"/>'
+    + '<circle cx="56" cy="56" r="42" fill="none" stroke="' + PAL.hu[hl] + '" stroke-width="12" stroke-linecap="round" stroke-dasharray="' + (C * hu / 100).toFixed(1) + ' ' + C.toFixed(1) + '" transform="rotate(-90 56 56)"/>'
+    + '<text x="56" y="62" text-anchor="middle" font-size="22" font-weight="800" fill="var(--txt)" font-family="Pretendard Variable, Pretendard, sans-serif">' + hu + '%</text></svg></div>'
+    + '<div class="nt" style="text-align:center">' + ['건조해요', '쾌적해요', '습해요'][hl] + '</div></div>';
   // 바람
   var ws = r1(c.wind_speed_10m), wd = c.wind_direction_10m || 0, wl = ws < 4 ? 0 : ws < 9 ? 1 : ws < 14 ? 2 : 3, wc = PAL.wind[wl];
-  html += '<div class="card"><h2>풍속</h2><div class="wd"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="20" fill="none" stroke="var(--trk)" stroke-width="2"/>'
+  var wnd = '<div class="card"><h2>풍속</h2><div class="wd"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="20" fill="none" stroke="var(--trk)" stroke-width="2"/>'
     + '<g transform="rotate(' + (wd + 180) + ' 22 22)"><path d="M22 8l6 14h-12z" fill="' + wc + '"/><path d="M22 22v14" stroke="' + wc + '" stroke-width="2.5" stroke-linecap="round"/></g></svg>'
-    + '<div><div class="big"' + col(PAL.wind, wl) + '>' + ws + '<small>m/s</small></div><div class="lv">' + ['약함', '조금 강함', '강함', '매우 강함'][wl] + '</div></div></div>' + scale(4, wl, PAL.wind) + '<div class="nt">' + dirName(wd) + '</div></div>';
-  // 일출 · 일몰
-  html += '<div class="card full sun"><h2>일출 · 일몰</h2>' + sunArc(sr, ss, now) + '<div class="tt"><div>일출<b>' + hm(sr) + '</b></div><div style="text-align:right">일몰<b>' + hm(ss) + '</b></div></div></div>';
-  html += '</div><p class="ft">' + (K ? '날씨 기상청 · 미세먼지 에어코리아' + (K.air && K.air.station ? ' ' + K.air.station + ' 측정소' : '') + ' · 자외선 open-meteo' : '날씨 open-meteo · 미세먼지 기준 환경부 예보 등급') + '</p>';
+    + '<div><div class="big">' + ws + '<small>m/s</small></div><div class="lv">' + ['약함', '조금 강함', '강함', '매우 강함'][wl] + '</div></div></div>' + scale(4, wl, PAL.wind) + '<div class="nt">' + dirName(wd) + '</div></div>';
+  var sun = '<div class="card full sun"><h2>일출 · 일몰</h2>' + sunArc(sr, ss, now) + '<div class="tt"><div>일출<b>' + hm(sr) + '</b></div><div style="text-align:right">일몰<b>' + hm(ss) + '</b></div></div></div>';
+  var chartC = '<div class="card full chart"><h2>하늘 · 기온 · 강수<span>넘겨서 모레까지</span></h2><div class="cs">' + chart(h, idx) + '</div></div>';
+  html += '<div class="grid">' + cur + rain + chartC + pm + uvc + huc + wnd + sun + '</div>';
+  html += '<p class="ft">' + (K ? '날씨 기상청 · 미세먼지 에어코리아' + (K.air && K.air.station ? ' ' + K.air.station + ' 측정소' : '') + ' · 자외선 open-meteo' : '날씨 open-meteo · 미세먼지 기준 환경부 예보 등급') + '</p>';
   document.getElementById('app').innerHTML = html;
 }
 
@@ -235,7 +236,7 @@ function chart(h, nowIdx) {
   for (var i = 0; i < n; i += 2) {
     var k = s + i, mm = (MM[i] || 0) + (MM[i + 1] || 0), xx = x(i);
     out += '<g transform="translate(' + (xx - 12).toFixed(1) + ' 10)" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + SKY[sky(h, k)] + '</g>';
-    if (mm >= 0.1) out += '<text x="' + xx.toFixed(1) + '" y="52" text-anchor="middle" font-size="10" font-weight="700" fill="#3182f6">' + (Math.round(mm * 10) / 10) + 'mm</text>';
+    if (mm >= 0.1) out += '<text x="' + xx.toFixed(1) + '" y="52" text-anchor="middle" font-size="10" font-weight="700" fill="var(--sub)">' + (Math.round(mm * 10) / 10) + 'mm</text>';
   }
   // 강수확률 칸
   var pmax = Math.max.apply(null, P), cw = (W - L - Rr) / (n - 1);
@@ -244,7 +245,7 @@ function chart(h, nowIdx) {
     if (p > 0) out += '<rect x="' + c0.toFixed(1) + '" y="' + (py + ph - fh).toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + fh.toFixed(1) + '" rx="2" fill="' + (p >= 50 ? '#3182f6' : 'var(--faint)') + '"/>';
   });
   var pi = P.indexOf(pmax);
-  if (pmax >= 10) out += '<text x="' + Math.min(W - 20, Math.max(20, x(pi))).toFixed(1) + '" y="' + (py - 5) + '" text-anchor="middle" font-size="10" font-weight="700" fill="' + (pmax >= 50 ? '#3182f6' : 'var(--mute)') + '">' + pmax + '%</text>';
+  if (pmax >= 10) out += '<text x="' + Math.min(W - 20, Math.max(20, x(pi))).toFixed(1) + '" y="' + (py - 5) + '" text-anchor="middle" font-size="10" font-weight="700" fill="var(--sub)">' + pmax + '%</text>';
   if (pmax === 0) out += '<text x="' + x(Math.min(n - 1, 12)).toFixed(1) + '" y="' + (py + 13) + '" text-anchor="middle" font-size="11" font-weight="700" fill="var(--mute)">강수확률 0% · 비 소식 없어요</text>';
   // 지금 점선
   if (ni >= 0 && ni < n) out += '<line x1="' + x(ni) + '" x2="' + x(ni) + '" y1="60" y2="' + (py - 2) + '" stroke="var(--faint)" stroke-width="1" stroke-dasharray="3 3"/>';
