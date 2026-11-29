@@ -176,7 +176,7 @@ function paint(F, A, nm, K) {
   // 어제 이 시각과 비교
   var ct = c.time.slice(0, 13) + ':00', idx = h.time.indexOf(ct), yv = idx >= 24 ? h.temperature_2m[idx - 24] : null;
   var dv = yv == null ? null : R(c.temperature_2m) - R(yv);
-  var ydTxt = dv == null ? '' : dv === 0 ? '어제 이맘때와 비슷해요' : '어제 이맘때보다 ' + Math.abs(dv) + '° ' + (dv > 0 ? '높아요' : '낮아요');
+  var ydTxt = dv == null ? '' : dv === 0 ? '어제랑 비슷해요' : '어제보다 ' + Math.abs(dv) + '° ' + (dv > 0 ? '높아요' : '낮아요');
   var days = ['일', '월', '화', '수', '목', '금', '토'];
   var html = '';
   html += '<div class="top"><div><h1>' + (now.getMonth() + 1) + '월 ' + now.getDate() + '일 ' + days[now.getDay()] + '요일</h1><p>' + nm + ' · ' + String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0') + ' 기준</p></div>'
