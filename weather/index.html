@@ -129,7 +129,7 @@ function kma(F, A, K) {
   var ci = h.time.indexOf(c.time.slice(0, 13) + ':00');
   if (ci > -1 && n.t != null) h.temperature_2m[ci] = n.t;
   c.kSky = ci > -1 ? h.kSky[ci] : null; c.kPty = n.pty != null ? n.pty : (ci > -1 ? h.kPty[ci] : null);
-  if (K.air && K.air.pm10 != null) { A.current = A.current || {}; A.current.pm10 = K.air.pm10; A.current.pm2_5 = K.air.pm25; }
+  if (K.air) { A.current = A.current || {}; if (K.air.pm10 != null) A.current.pm10 = K.air.pm10; if (K.air.pm25 != null) A.current.pm2_5 = K.air.pm25; }
 }
 /* 기상청 하늘상태(SKY 1 맑음 · 3 구름많음 · 4 흐림) + 강수형태(PTY 1 비 · 2 비/눈 · 3 눈 · 4 소나기 · 5 빗방울 · 6 빗방울눈날림 · 7 눈날림) */
 function kSky(sk, pt, day) {

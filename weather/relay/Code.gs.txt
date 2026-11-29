@@ -1,0 +1,138 @@
+/**
+ * 오늘 날씨 중계 (2026-11-29 실장님)
+ * 기상청 단기예보·초단기실황·초단기예보 + 에어코리아 실시간 측정값을 받아
+ * iamhyona.github.io/study/weather 화면에 한 번에 넘겨준다.
+ * 인증키는 스크립트 속성 KEY (공공데이터포털 일반 인증키, Decoding)에만 둔다.
+ */
+var CACHE_MIN = 10;
+
+function doGet(e) {
+  var p = (e && e.parameter) || {};
+  if (p.debug === 'air') return ContentService.createTextOutput(JSON.stringify(debugAir_())).setMimeType(ContentService.MimeType.JSON);
+  var la = parseFloat(p.lat || '37.5563'), lo = parseFloat(p.lon || '126.9086');
+  var ck = 'w4:' + la.toFixed(2) + ':' + lo.toFixed(2);
+  var cache = CacheService.getScriptCache(), hit = cache.get(ck);
+  var out;
+  if (hit) out = hit;
+  else {
+    try { out = JSON.stringify(build(la, lo)); cache.put(ck, out, CACHE_MIN * 60); }
+    catch (err) { out = JSON.stringify({ ok: false, error: String(err && err.message || err) }); }
+  }
+  return ContentService.createTextOutput(out).setMimeType(ContentService.MimeType.JSON);
+}
+
+function key_() {
+  var k = PropertiesService.getScriptProperties().getProperty('KEY');
+  if (!k) throw new Error('인증키(KEY)가 없어요');
+  return encodeURIComponent(k);
+}
+
+function get_(url) {
+  var r = UrlFetchApp.fetch(url, { muteHttpExceptions: true });
+  var t = r.getContentText();
+  try { return JSON.parse(t); } catch (e) { throw new Error('응답 오류: ' + t.slice(0, 120)); }
+}
+function items_(j) {
+  var b = j && j.response && j.response.body;
+  if (!b) throw new Error((j && j.response && j.response.header && j.response.header.resultMsg) || '빈 응답');
+  return Array.isArray(b.items) ? b.items : (b.items && b.items.item) || [];
+}
+
+/* ── 기상청 격자 변환 (LCC, 기상청 공식 예제) ── */
+function grid_(lat, lon) {
+  var RE = 6371.00877, GRID = 5.0, SLAT1 = 30.0, SLAT2 = 60.0, OLON = 126.0, OLAT = 38.0, XO = 43, YO = 136;
+  var D = Math.PI / 180, re = RE / GRID, s1 = SLAT1 * D, s2 = SLAT2 * D, ol = OLON * D, oa = OLAT * D;
+  var sn = Math.log(Math.cos(s1) / Math.cos(s2)) / Math.log(Math.tan(Math.PI * 0.25 + s2 * 0.5) / Math.tan(Math.PI * 0.25 + s1 * 0.5));
+  var sf = Math.pow(Math.tan(Math.PI * 0.25 + s1 * 0.5), sn) * Math.cos(s1) / sn;
+  var ro = re * sf / Math.pow(Math.tan(Math.PI * 0.25 + oa * 0.5), sn);
+  var ra = re * sf / Math.pow(Math.tan(Math.PI * 0.25 + lat * D * 0.5), sn);
+  var th = lon * D - ol; if (th > Math.PI) th -= 2 * Math.PI; if (th < -Math.PI) th += 2 * Math.PI; th *= sn;
+  return { nx: Math.floor(ra * Math.sin(th) + XO + 0.5), ny: Math.floor(ro - ra * Math.cos(th) + YO + 0.5) };
+}
+
+function kst_(d) { return new Date(d.getTime() + 9 * 3600000); }
+function ymd_(k) { return k.toISOString().slice(0, 10).replace(/-/g, ''); }
+function hh_(k) { return ('0' + k.getUTCHours()).slice(-2); }
+
+/* 단기예보 발표: 02 05 08 11 14 17 20 23시, 10분 뒤부터 */
+function vilageBase_(now) {
+  var k = kst_(new Date(now.getTime() - 15 * 60000)), h = k.getUTCHours(), b = [23, 20, 17, 14, 11, 8, 5, 2].filter(function (x) { return x <= h; })[0];
+  if (b == null) { k = new Date(k.getTime() - 86400000); b = 23; }
+  return { d: ymd_(k), t: ('0' + b).slice(-2) + '00' };
+}
+
+function build(la, lo) {
+  var K = key_(), g = grid_(la, lo), now = new Date();
+  var base = 'https://apis.data.go.kr/1360000/VilageFcstInfoService_2.0/';
+  var q = '?serviceKey=' + K + '&dataType=JSON&numOfRows=1500&pageNo=1&nx=' + g.nx + '&ny=' + g.ny;
+  var H = {}; // 'YYYYMMDDHH' -> {TMP,SKY,PTY,POP,PCP,REH,WSD,VEC}
+  var put = function (it) { var k = it.fcstDate + it.fcstTime.slice(0, 2); (H[k] = H[k] || {})[it.category] = it.fcstValue; };
+
+  // 1) 어제 11시 발표 단기예보 (지난 시간 채우기) → 2) 최신 단기예보 → 3) 초단기예보(6시간)가 덮어씀
+  var yk = kst_(new Date(now.getTime() - 86400000));
+  try { items_(get_(base + 'getVilageFcst' + q + '&base_date=' + ymd_(yk) + '&base_time=1100')).forEach(put); } catch (e) {}
+  var vb = vilageBase_(now);
+  items_(get_(base + 'getVilageFcst' + q + '&base_date=' + vb.d + '&base_time=' + vb.t)).forEach(put);
+  var uk = kst_(new Date(now.getTime() - 45 * 60000));
+  try { items_(get_(base + 'getUltraSrtFcst' + q + '&base_date=' + ymd_(uk) + '&base_time=' + hh_(uk) + '30')).forEach(function (it) {
+    var c = it.category === 'T1H' ? 'TMP' : it.category === 'RN1' ? 'PCP' : it.category; it.category = c; put(it); }); } catch (e) {}
+
+  // 4) 초단기실황 (지금 관측값)
+  var nk = kst_(new Date(now.getTime() - 40 * 60000)), cur = {};
+  items_(get_(base + 'getUltraSrtNcst' + q + '&base_date=' + ymd_(nk) + '&base_time=' + hh_(nk) + '00')).forEach(function (it) { cur[it.category] = it.obsrValue; });
+
+  // 시간별 정리
+  var hours = Object.keys(H).sort().map(function (k) { var v = H[k];
+    return { t: k.slice(0, 4) + '-' + k.slice(4, 6) + '-' + k.slice(6, 8) + 'T' + k.slice(8, 10) + ':00', tmp: num_(v.TMP), sky: num_(v.SKY), pty: num_(v.PTY), pop: num_(v.POP), pcp: mm_(v.PCP), reh: num_(v.REH), wsd: num_(v.WSD) }; });
+
+  var t = num_(cur.T1H), ws = num_(cur.WSD), rh = num_(cur.REH);
+  var air = null; try { air = air_(K, la, lo); } catch (e) { air = { error: String(e.message || e) }; }
+  return { ok: true, src: '기상청', grid: g, base: vb, now: { t: t, rh: rh, ws: ws, vec: num_(cur.VEC), rn1: num_(cur.RN1), pty: num_(cur.PTY), feel: feel_(t, ws, rh, kst_(now).getUTCMonth() + 1) }, hours: hours, air: air };
+}
+
+function num_(v) { if (v == null || v === '' ) return null; var n = parseFloat(v); return isNaN(n) || n <= -900 || n >= 900 ? null : n; }
+function mm_(v) { if (v == null) return null; if (/없음/.test(v)) return 0; if (/미만/.test(v)) return 0.5; var n = parseFloat(v); return isNaN(n) ? null : n; }
+
+/* 기상청 체감온도: 10~4월 겨울(바람), 5~9월 여름(습도) */
+function feel_(t, ws, rh, m) {
+  if (t == null) return null;
+  if (m >= 5 && m <= 9 && rh != null) {
+    var tw = t * Math.atan(0.151977 * Math.sqrt(rh + 8.313659)) + Math.atan(t + rh) - Math.atan(rh - 1.67633) + 0.00391838 * Math.pow(rh, 1.5) * Math.atan(0.023101 * rh) - 4.686035;
+    return Math.round((-0.2442 + 0.55399 * tw + 0.45535 * t - 0.0022 * tw * tw + 0.00278 * tw * t + 3.0) * 10) / 10;
+  }
+  var v = (ws || 0) * 3.6;
+  if (t > 10 || v < 4.8) return t;
+  var vv = Math.pow(v, 0.16);
+  return Math.round((13.12 + 0.6215 * t - 11.37 * vv + 0.3965 * vv * t) * 10) / 10;
+}
+
+/* ── 에어코리아: 가까운 측정소 실시간 ── */
+function air_(K, la, lo) {
+  var props = PropertiesService.getScriptProperties(), st = null, list = null;
+  try { list = JSON.parse(props.getProperty('STATIONS') || 'null'); } catch (e) {}
+  if (!list || !list.length) {
+    var all = [], pg = 1, j;
+    do { j = get_('https://apis.data.go.kr/B552584/MsrstnInfoInqireSvc/getMsrstnList?serviceKey=' + K + '&returnType=json&numOfRows=1000&pageNo=' + pg);
+      items_(j).forEach(function (s) { if (s.dmX && s.dmY) { var a = +s.dmX, b = +s.dmY; if (a > 90) { var tt = a; a = b; b = tt; } all.push([s.stationName, a, b]); } }); pg++;
+    } while (j.response.body.totalCount > all.length && pg < 5);
+    list = all; if (all.length) props.setProperty('STATIONS', JSON.stringify(list));
+  }
+  var best = 1e9;
+  list.forEach(function (s) { var dla = s[1] - la, dlo = (s[2] - lo) * Math.cos(la * Math.PI / 180), d = dla * dla + dlo * dlo; if (d < best) { best = d; st = s[0]; } });
+  var it = items_(get_('https://apis.data.go.kr/B552584/ArpltnInforInqireSvc/getMsrstnAcctoRltmMesureDnsty?serviceKey=' + K + '&returnType=json&numOfRows=6&pageNo=1&dataTerm=DAILY&ver=1.3&stationName=' + encodeURIComponent(st)));
+  // 측정 빠진 시간이 있으면 각각 가장 최근 값
+  var f10 = it.filter(function (r) { return num_(r.pm10Value) != null; })[0] || {}, f25 = it.filter(function (r) { return num_(r.pm25Value) != null; })[0] || {};
+  return { station: st, time: f25.dataTime || f10.dataTime, pm10: num_(f10.pm10Value), pm25: num_(f25.pm25Value) };
+}
+
+/* 인증키 넣기: 스크립트 속성 KEY 칸에 공공데이터포털 일반 인증키(Decoding)를 붙여넣기 */
+/* 편집기에서 한 번 실행해 보는 시험용 */
+function test() { Logger.log(JSON.stringify(build(37.5563, 126.9086)).slice(0, 2000)); }
+
+/* 측정소 목록 응답 모양 확인용 (키는 내보내지 않음) */
+function debugAir_() {
+  var K = key_(), r = UrlFetchApp.fetch('https://apis.data.go.kr/B552584/MsrstnInfoInqireSvc/getMsrstnList?serviceKey=' + K + '&returnType=json&numOfRows=3&pageNo=1', { muteHttpExceptions: true });
+  var t = r.getContentText(), o = { code: r.getResponseCode(), head: t.slice(0, 300) };
+  try { var j = JSON.parse(t), it = items_(j); o.total = j.response.body.totalCount; o.first = it[0]; } catch (e) { o.err = String(e.message || e); }
+  return o;
+}
