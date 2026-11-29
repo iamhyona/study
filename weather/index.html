@@ -69,8 +69,8 @@ body { padding:max(14px, env(safe-area-inset-top)) 14px max(28px, env(safe-area-
 .hc .big .bi { width:32px; height:32px; flex:none; display:block; align-self:center; margin-right:8px; } .hc .big .bi svg { width:100%; height:100%; display:block; }
 .hc .lv { margin-top:4px; white-space:nowrap; }
 .hc .sub { font-size:12.5px; color:var(--mute); font-weight:600; margin-top:2px; white-space:nowrap; }
-.hc .viz { margin:12px 0 0; }
-.hc .nt { margin-top:auto; padding-top:10px; }
+.hc .viz { margin:auto 0 0; padding-top:12px; } /* 그래프는 메모 바로 위에 붙어 옆 카드 그래프와 아래선이 맞음 */
+.hc .nt { padding-top:10px; } .hc .lv + .nt, .hc .sub + .nt { margin-top:auto; }
 .hc .b2 { display:flex; align-items:center; gap:6px; } .hc .b2 + .b2 { margin-top:6px; } .hc .b2 em { font-style:normal; font-size:10px; font-weight:700; color:var(--mute); width:28px; flex:none; } .hc .b2 .bar { flex:1; height:7px; display:flex; gap:3px; } .hc .b2 .bar i { flex:1; border-radius:4px; }
 .hc .viz svg { display:block; width:100%; height:auto; overflow:visible; }
 @media (min-width:700px) { body { padding-top:40px; } }
