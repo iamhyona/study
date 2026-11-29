@@ -92,7 +92,8 @@ function build(la, lo) {
   var fc = null; try { fc = forecast_(K, pl.sido || '서울'); } catch (e) { fc = { error: String(e.message || e).slice(0, 80) }; }
   var po = null; try { po = pollen_(K, pl.sido || '서울'); } catch (e) { po = { error: String(e.message || e).slice(0, 80) }; }
   var wn = null; try { wn = warn_(K, pl.sido || '서울'); } catch (e) { wn = { error: String(e.message || e).slice(0, 80) }; }
-  return { ok: true, src: '기상청', grid: g, base: vb, place: pl, forecast: fc, pollen: po, warn: wn, now: { t: t, rh: rh, ws: ws, vec: num_(cur.VEC), rn1: num_(cur.RN1), pty: num_(cur.PTY), feel: feel_(t, ws, rh, kst_(now).getUTCMonth() + 1) }, hours: hours, air: air };
+  var uv = null; try { uv = uv_(K, pl.code ? String(pl.code).slice(0, 5) + '00000' : (AREA_[pl.sido] || '1100000000')); } catch (e) { uv = { error: String(e.message || e).slice(0, 80) }; }
+  return { ok: true, src: '기상청', grid: g, base: vb, place: pl, forecast: fc, pollen: po, warn: wn, uv: uv, now: { t: t, rh: rh, ws: ws, vec: num_(cur.VEC), rn1: num_(cur.RN1), pty: num_(cur.PTY), feel: feel_(t, ws, rh, kst_(now).getUTCMonth() + 1) }, hours: hours, air: air };
 }
 
 function num_(v) { if (v == null || v === '' ) return null; var n = parseFloat(v); return isNaN(n) || n <= -900 || n >= 900 ? null : n; }
@@ -153,13 +154,13 @@ function forecast_(K, sido) {
 
 /* 동네 이름 (OpenStreetMap 역지오코딩, 하루 캐시) */
 function place_(la, lo) {
-  var cache = CacheService.getScriptCache(), ck = 'pl2:' + la.toFixed(3) + ':' + lo.toFixed(3), hit = cache.get(ck);
+  var cache = CacheService.getScriptCache(), ck = 'pl3:' + la.toFixed(3) + ':' + lo.toFixed(3), hit = cache.get(ck);
   if (hit) return JSON.parse(hit);
   var kk = kakaoKey_();
   if (kk) { // 카카오 로컬: 행정동(H) 기준 시·구·동
     var kr = UrlFetchApp.fetch('https://dapi.kakao.com/v2/local/geo/coord2regioncode.json?x=' + lo + '&y=' + la, { muteHttpExceptions: true, headers: { Authorization: 'KakaoAK ' + kk } });
     var docs = ((JSON.parse(kr.getContentText()) || {}).documents) || [], hd = docs.filter(function (d) { return d.region_type === 'H'; })[0] || docs[0];
-    if (hd) { var ko = { sidoFull: hd.region_1depth_name, sido: SIDO_[hd.region_1depth_name] || hd.region_1depth_name.slice(0, 2), gu: hd.region_2depth_name, dong: hd.region_3depth_name, src: 'kakao' }; cache.put(ck, JSON.stringify(ko), 86400); return ko; }
+    if (hd) { var ko = { sidoFull: hd.region_1depth_name, sido: SIDO_[hd.region_1depth_name] || hd.region_1depth_name.slice(0, 2), gu: hd.region_2depth_name, dong: hd.region_3depth_name, code: hd.code, src: 'kakao' }; cache.put(ck, JSON.stringify(ko), 86400); return ko; }
   }
   var r = UrlFetchApp.fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=16&accept-language=ko&lat=' + la + '&lon=' + lo, { muteHttpExceptions: true, headers: { 'User-Agent': 'personal-weather-page/1.0' } });
   var a = (JSON.parse(r.getContentText()) || {}).address || {};
@@ -240,10 +241,10 @@ function say_(o) {
   var a = o.air || {}, l10 = pmL(a.pm10, [30, 80, 150]), l25 = pmL(a.pm25, [15, 35, 75]);
   var place = o.place && o.place.dong ? o.place.dong : '여기';
   var DAYS = ['일', '월', '화', '수', '목', '금', '토'], mi = now.getUTCMinutes(), h12 = hh % 12 || 12;
-  var s = ['좋은 아침이에요.', '오늘은 ' + (now.getUTCMonth() + 1) + '월 ' + now.getUTCDate() + '일 ' + DAYS[now.getUTCDay()] + '요일, 지금은 ' + (hh < 12 ? '오전 ' : '오후 ') + h12 + '시' + (mi ? ' ' + mi + '분' : '') + '이에요.'];
+  var s = ['굿모닝.', '오늘은 ' + (now.getUTCMonth() + 1) + '월 ' + now.getUTCDate() + '일 ' + DAYS[now.getUTCDay()] + '요일.', '현재시각 ' + (hh < 12 ? '오전 ' : '오후 ') + h12 + '시' + (mi ? ' ' + mi : '') + '.'];
   var jb2 = function (w) { var ch = w.replace(/\)$/, '').slice(-1).charCodeAt(0); return ch >= 0xAC00 && ch <= 0xD7A3 && (ch - 0xAC00) % 28 ? '이' : '가'; }, jb3 = jb2;
   var jb = function (w) { var c = w.charCodeAt(w.length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? '은' : '는'; };
-  if (n.t != null) s.push('지금 ' + place + jb(place) + ' ' + (sky ? sky + ', ' : '') + deg(n.t) + (n.feel != null && Math.round(n.feel) !== Math.round(n.t) ? ', 체감 ' + deg(n.feel) : '') + '예요.');
+  if (n.t != null) s.push(place + jb(place) + ' ' + (sky ? sky + ', ' : '') + deg(n.t) + (n.feel != null && Math.round(n.feel) !== Math.round(n.t) ? ', 체감 ' + deg(n.feel) : '') + '예요.');
   if (yh && n.t != null) { var dv = Math.round(n.t) - Math.round(yh.tmp); s.push(dv === 0 ? '어제랑 비슷해요.' : '어제보다 ' + Math.abs(dv) + '도 ' + (dv > 0 ? '높아요.' : '낮아요.')); }
   if (mx != null) s.push('오늘 최고 ' + deg(mx) + ', 최저 ' + deg(mn) + '.');
   s.push(pop >= 60 ? '비 올 확률이 ' + pop + '퍼센트라 우산 챙기세요.' : pop >= 30 ? '비 올 확률 ' + pop + '퍼센트, 작은 우산 있으면 좋아요.' : '비 소식은 없어요.');
@@ -251,7 +252,7 @@ function say_(o) {
   // 마스크: 지금 나쁨 이상이거나, 오늘·내일 예보가 나쁨 이상일 때
   var bad = function (g) { return /나쁨/.test(g || ''); }, f = o.forecast || {};
   if (bad(l10) || bad(l25)) s.push('미세먼지가 나빠요. 마스크 챙기세요.');
-  else if (bad(f.tpm10) || bad(f.tpm25)) s.push('오늘 미세먼지가 나빠질 예정이라 마스크 챙기세요.');
+  else if (bad(f.tpm10) || bad(f.tpm25)) s.push('오후에 미세먼지가 나빠질 예정이라 마스크 챙기세요.');
   else if (bad(f.pm10) || bad(f.pm25)) s.push('내일 미세먼지가 나빠질 예정이라 마스크 챙겨 두세요.');
   // 꽃가루 (기상청: 나무 3~6월, 잡초 8~10월) — 시즌일 때만. 참나무 = 자작나무 계열 교차반응
   var P = o.pollen || {}, PN = ['낮음', '보통', '높음', '매우 높음'], pv = function (x) { return x && x.today != null ? x.today : null; };
@@ -260,8 +261,12 @@ function say_(o) {
     var pl2 = [['참나무', oak], ['소나무', pine], ['잡초', weed]].filter(function (x) { return x[1] != null; }).map(function (x) { return x[0] + ' ' + PN[x[1]]; }).join(', ');
     s.push('꽃가루는 ' + pl2 + '.' + (oak != null && oak >= 2 ? ' 알러지 조심하세요. 마스크 쓰시고, 평소 쓰시는 알러지약 챙기세요.' : pmax >= 2 ? ' 꽃가루가 많아요, 마스크 챙기세요.' : ''));
   }
-  if (n.rh != null) s.push('습도 ' + Math.round(n.rh) + '퍼센트.');
-  if (n.ws != null && n.ws >= 4) s.push('바람이 ' + (n.ws >= 9 ? '강해요' : '조금 불어요') + ', 초속 ' + n.ws + '미터.');
+  // 습도·바람: 숫자 없이, 습도는 높거나 건조할 때만 (2026-11-29 실장님)
+  // 자외선 (기상청 생활기상지수): 오늘 최고 — 습도·바람 앞
+  var U = o.uv || {}, UVN = function (v) { return v < 3 ? '낮음' : v < 6 ? '보통' : v < 8 ? '높음' : v < 11 ? '매우 높음' : '위험'; };
+  if (U.max != null) s.push('자외선 지수 최고 ' + U.max + ', ' + UVN(U.max) + '.' + (U.max >= 6 ? ' 선크림 꼭 바르세요.' : ''));
+  var hp = n.rh == null ? '' : n.rh > 60 ? '습도가 높' : n.rh < 40 ? '공기가 건조하' : '', wp = n.ws != null && n.ws >= 4 ? (n.ws >= 9 ? '바람이 강해요' : '바람이 조금 불어요') : '';
+  if (hp && wp) s.push(hp + '고, ' + wp + '.'); else if (hp) s.push(hp + (hp === '습도가 높' ? '아요.' : '요.')); else if (wp) s.push(wp + '.');
   // 특보: 지금 발효 중 + 앞으로 예정(예비특보)
   var W = o.warn || {};
   var TIP = { 한파: '따뜻하게 입으세요.', 폭염: '물 자주 드시고 한낮 외출은 줄이세요.', 호우: '우산 꼭 챙기고 물 고인 길은 피하세요.', 대설: '길이 미끄러우니 조심하세요.', 강풍: '날아오는 물건 조심하세요.', 건조: '불조심하세요.', 태풍: '외출은 가급적 줄이세요.', 황사: '마스크 챙기세요.' };
@@ -270,4 +275,23 @@ function say_(o) {
   if (W.pre && W.pre.length) s.push(W.pre.join(', ') + jb3(W.pre[W.pre.length - 1]) + ' 있어요.');
   if (mx != null) { var av = (mx + mn) / 2; s.push('옷은 ' + (av <= 4 ? '패딩이나 두꺼운 코트' : av <= 8 ? '코트에 니트' : av <= 11 ? '자켓이나 트렌치' : av <= 16 ? '가디건이나 얇은 자켓' : av <= 22 ? '얇은 긴팔' : '반팔') + ' 추천해요.' + (mx - mn >= 10 ? ' 일교차가 커요.' : '')); }
   return s.join(' ');
+}
+
+/* 기상청 자외선지수 (생활기상지수 V5) — 3시간 간격 예보, 오늘 남은 시간 최고값 */
+function uv_(K, area) {
+  var cache = CacheService.getScriptCache(), ck = 'uv:' + area, hit = cache.get(ck);
+  if (hit) return JSON.parse(hit);
+  var now = kst_(new Date()), last = null;
+  for (var back = 0; back <= 9; back += 3) {
+    var b = new Date(now.getTime() - back * 3600000), bh = b.getUTCHours() - b.getUTCHours() % 3, time = ymd_(b) + ('0' + bh).slice(-2);
+    try { var it = items_(get_('https://apis.data.go.kr/1360000/LivingWthrIdxServiceV5/getUVIdxV5?serviceKey=' + K + '&dataType=JSON&numOfRows=10&pageNo=1&areaNo=' + area + '&time=' + time));
+      var r = it[0]; if (!r) continue;
+      var left = Math.max(1, Math.ceil((24 - bh) / 3)), vals = [];
+      for (var i = 0; i < left; i++) { var v = num_(r['h' + (i * 3)]); if (v != null) vals.push(v); }
+      if (!vals.length) continue;
+      var out = { time: time, area: area, now: vals[0], max: Math.max.apply(null, vals) };
+      cache.put(ck, JSON.stringify(out), 3 * 3600); return out;
+    } catch (e) { last = String(e.message || e).slice(0, 80); }
+  }
+  return { error: last || '자료 없음', area: area };
 }
