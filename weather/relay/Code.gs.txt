@@ -10,7 +10,7 @@ function doGet(e) {
   var p = (e && e.parameter) || {};
   if (p.debug === 'air') return ContentService.createTextOutput(JSON.stringify(debugAir_())).setMimeType(ContentService.MimeType.JSON);
   var la = parseFloat(p.lat || '37.5563'), lo = parseFloat(p.lon || '126.9086');
-  var ck = 'w6:' + la.toFixed(2) + ':' + lo.toFixed(2);
+  var ck = 'w7:' + la.toFixed(2) + ':' + lo.toFixed(2);
   var cache = CacheService.getScriptCache(), hit = cache.get(ck);
   var out;
   if (hit) out = hit;
@@ -18,6 +18,7 @@ function doGet(e) {
     try { out = JSON.stringify(build(la, lo)); cache.put(ck, out, CACHE_MIN * 60); }
     catch (err) { out = JSON.stringify({ ok: false, error: String(err && err.message || err) }); }
   }
+  if (p.say) { try { return ContentService.createTextOutput(say_(JSON.parse(out))); } catch (e) { return ContentService.createTextOutput('날씨를 불러오지 못했어요.'); } }
   return ContentService.createTextOutput(out).setMimeType(ContentService.MimeType.JSON);
 }
 
@@ -133,16 +134,18 @@ function air_(K, la, lo) {
 
 /* 에어코리아 내일 미세먼지 예보 (시도별 등급) — 6시간 캐시 */
 function forecast_(K, sido) {
-  var cache = CacheService.getScriptCache(), ck = 'fc:' + sido, hit = cache.get(ck);
+  var cache = CacheService.getScriptCache(), ck = 'fc2:' + sido, hit = cache.get(ck);
   if (hit) return JSON.parse(hit);
   var now = kst_(new Date()), today = now.toISOString().slice(0, 10), tm = new Date(now.getTime() + 86400000).toISOString().slice(0, 10);
   var it = items_(get_('https://apis.data.go.kr/B552584/ArpltnInforInqireSvc/getMinuDustFrcstDspth?serviceKey=' + K + '&returnType=json&numOfRows=100&pageNo=1&searchDate=' + today));
   var out = { date: tm };
   ['PM10', 'PM25'].forEach(function (code) {
-    var rows = it.filter(function (r) { return r.informCode === code && r.informData === tm; }).sort(function (a, b) { return a.dataTime < b.dataTime ? 1 : -1; });
-    if (!rows.length) return;
-    var m = String(rows[0].informGrade || '').split(',').map(function (x) { return x.split(':').map(function (y) { return y.trim(); }); }).filter(function (x) { return x[0] === sido; })[0];
-    out[code === 'PM10' ? 'pm10' : 'pm25'] = m ? m[1] : null;
+    [[tm, ''], [today, 't']].forEach(function (dd) { // 내일: pm10·pm25, 오늘: tpm10·tpm25
+      var rows = it.filter(function (r) { return r.informCode === code && r.informData === dd[0]; }).sort(function (a, b) { return a.dataTime < b.dataTime ? 1 : -1; });
+      if (!rows.length) return;
+      var m = String(rows[0].informGrade || '').split(',').map(function (x) { return x.split(':').map(function (y) { return y.trim(); }); }).filter(function (x) { return x[0] === sido; })[0];
+      out[dd[1] + (code === 'PM10' ? 'pm10' : 'pm25')] = m ? m[1] : null;
+    });
   });
   cache.put(ck, JSON.stringify(out), 6 * 3600);
   return out;
@@ -184,15 +187,24 @@ function pollen_(K, sido) {
   return out;
 }
 
-/* 기상청 기상특보 현황 — 우리 시도가 들어간 특보만 */
+/* 기상청 기상특보 현황 — 우리 시도에 발효 중인 특보(t6) + 예비특보(t7) */
 var WARN_URL = 'https://apis.data.go.kr/1360000/WthrWrnInfoService/getPwnStatus';
+var WARN_RE = /(한파|대설|호우|강풍|폭염|건조|태풍|황사|풍랑|폭풍해일)\s*(주의보|경보|예비특보)?/;
 function warn_(K, sido) {
-  var cache = CacheService.getScriptCache(), ck = 'wn:' + sido, hit = cache.get(ck);
+  var cache = CacheService.getScriptCache(), ck = 'wn2:' + sido, hit = cache.get(ck);
   if (hit) return JSON.parse(hit);
-  var it = items_(get_(WARN_URL + '?serviceKey=' + K + '&dataType=JSON&numOfRows=10&pageNo=1'));
-  var t = String((it[0] || {}).t6 || ''), list = [];
-  t.split(/\r?\n/).forEach(function (ln) { var m = ln.match(/o\s*([^:]+?)\s*:\s*(.+)/); if (m && m[2].indexOf(sido) > -1) list.push(m[1].trim()); });
-  var out = { list: list, tm: (it[0] || {}).tmFc || '' };
+  var it = items_(get_(WARN_URL + '?serviceKey=' + K + '&dataType=JSON&numOfRows=10&pageNo=1')), r0 = it[0] || {};
+  var scan = function (txt, pre) { var out = [], head = '';
+    String(txt || '').split(/\r?\n/).forEach(function (ln) {
+      var hm = ln.match(WARN_RE); if (hm && ln.indexOf(sido) < 0) { head = hm[1] + (hm[2] && hm[2] !== '예비특보' ? hm[2] : ''); }
+      if (ln.indexOf(sido) < 0) return;
+      var m = ln.match(/o?\s*([^:]+?)\s*:\s*(.+)/), name = m ? m[1].trim() : '', w = name.match(WARN_RE);
+      if (!pre) { out.push(w ? w[0].replace(/\s+/g, '') : (head || name)); return; }
+      out.push(((w ? w[1] : head) || '') + ' 예비특보' + (w ? '' : name ? ' (' + name.replace(/^o\s*/, '') + ')' : ''));
+    });
+    return out.filter(function (v, i, a) { return v && a.indexOf(v) === i; });
+  };
+  var out = { list: scan(r0.t6, false), pre: scan(r0.t7, true), tm: r0.tmFc || '', raw7: String(r0.t7 || '').slice(0, 300) };
   cache.put(ck, JSON.stringify(out), 1800);
   return out;
 }
@@ -212,3 +224,50 @@ function debugAir_() {
 
 /* 카카오 키: 속성 이름에 공백이 섞여도 찾음 */
 function kakaoKey_() { var all = PropertiesService.getScriptProperties().getProperties(); for (var k in all) if (/kakao/i.test(k.trim())) return String(all[k]).trim(); return ''; }
+
+/* 아침 단축어용: 시리가 읽을 한국어 문장 (?say=1) — 2026-11-29 실장님 */
+function say_(o) {
+  var n = o.now || {}, hrs = o.hours || [], now = kst_(new Date()), today = now.toISOString().slice(0, 10), hh = now.getUTCHours();
+  var td = hrs.filter(function (h) { return h.t.slice(0, 10) === today && h.tmp != null; }), T = td.map(function (h) { return h.tmp; });
+  if (n.t != null) T.push(n.t);
+  var mx = T.length ? Math.round(Math.max.apply(null, T)) : null, mn = T.length ? Math.round(Math.min.apply(null, T)) : null;
+  var pop = td.reduce(function (m, h) { return Math.max(m, h.pop || 0); }, 0);
+  var cur = hrs.filter(function (h) { return h.t.slice(0, 13) === today + 'T' + ('0' + hh).slice(-2); })[0] || {};
+  var sky = n.pty > 0 ? (n.pty === 3 || n.pty === 7 ? '눈' : '비') : cur.sky === 1 ? '맑음' : cur.sky === 3 ? '구름 많음' : cur.sky === 4 ? '흐림' : '';
+  var y = new Date(now.getTime() - 86400000).toISOString().slice(0, 10) + 'T' + ('0' + hh).slice(-2) + ':00', yh = hrs.filter(function (h) { return h.t === y; })[0];
+  var deg = function (v) { v = Math.round(v); return (v < 0 ? '영하 ' + (-v) : v) + '도'; };
+  var pmL = function (v, t) { return v == null ? null : v <= t[0] ? '좋음' : v <= t[1] ? '보통' : v <= t[2] ? '나쁨' : '매우 나쁨'; };
+  var a = o.air || {}, l10 = pmL(a.pm10, [30, 80, 150]), l25 = pmL(a.pm25, [15, 35, 75]);
+  var place = o.place && o.place.dong ? o.place.dong : '여기';
+  var DAYS = ['일', '월', '화', '수', '목', '금', '토'], mi = now.getUTCMinutes(), h12 = hh % 12 || 12;
+  var s = ['좋은 아침이에요.', '오늘은 ' + (now.getUTCMonth() + 1) + '월 ' + now.getUTCDate() + '일 ' + DAYS[now.getUTCDay()] + '요일, 지금은 ' + (hh < 12 ? '오전 ' : '오후 ') + h12 + '시' + (mi ? ' ' + mi + '분' : '') + '이에요.'];
+  var jb2 = function (w) { var ch = w.replace(/\)$/, '').slice(-1).charCodeAt(0); return ch >= 0xAC00 && ch <= 0xD7A3 && (ch - 0xAC00) % 28 ? '이' : '가'; }, jb3 = jb2;
+  var jb = function (w) { var c = w.charCodeAt(w.length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? '은' : '는'; };
+  if (n.t != null) s.push('지금 ' + place + jb(place) + ' ' + (sky ? sky + ', ' : '') + deg(n.t) + (n.feel != null && Math.round(n.feel) !== Math.round(n.t) ? ', 체감 ' + deg(n.feel) : '') + '예요.');
+  if (yh && n.t != null) { var dv = Math.round(n.t) - Math.round(yh.tmp); s.push(dv === 0 ? '어제랑 비슷해요.' : '어제보다 ' + Math.abs(dv) + '도 ' + (dv > 0 ? '높아요.' : '낮아요.')); }
+  if (mx != null) s.push('오늘 최고 ' + deg(mx) + ', 최저 ' + deg(mn) + '.');
+  s.push(pop >= 60 ? '비 올 확률이 ' + pop + '퍼센트라 우산 챙기세요.' : pop >= 30 ? '비 올 확률 ' + pop + '퍼센트, 작은 우산 있으면 좋아요.' : '비 소식은 없어요.');
+  if (l10 || l25) s.push('미세먼지 ' + (l10 || '-') + ', 초미세먼지 ' + (l25 || '-') + '.');
+  // 마스크: 지금 나쁨 이상이거나, 오늘·내일 예보가 나쁨 이상일 때
+  var bad = function (g) { return /나쁨/.test(g || ''); }, f = o.forecast || {};
+  if (bad(l10) || bad(l25)) s.push('미세먼지가 나빠요. 마스크 챙기세요.');
+  else if (bad(f.tpm10) || bad(f.tpm25)) s.push('오늘 미세먼지가 나빠질 예정이라 마스크 챙기세요.');
+  else if (bad(f.pm10) || bad(f.pm25)) s.push('내일 미세먼지가 나빠질 예정이라 마스크 챙겨 두세요.');
+  // 꽃가루 (기상청: 나무 3~6월, 잡초 8~10월) — 시즌일 때만. 참나무 = 자작나무 계열 교차반응
+  var P = o.pollen || {}, PN = ['낮음', '보통', '높음', '매우 높음'], pv = function (x) { return x && x.today != null ? x.today : null; };
+  var oak = pv(P.oak), pine = pv(P.pine), weed = pv(P.weed), pmax = Math.max(oak == null ? -1 : oak, pine == null ? -1 : pine, weed == null ? -1 : weed);
+  if (pmax >= 0) {
+    var pl2 = [['참나무', oak], ['소나무', pine], ['잡초', weed]].filter(function (x) { return x[1] != null; }).map(function (x) { return x[0] + ' ' + PN[x[1]]; }).join(', ');
+    s.push('꽃가루는 ' + pl2 + '.' + (oak != null && oak >= 2 ? ' 알러지 조심하세요. 마스크 쓰시고, 평소 쓰시는 알러지약 챙기세요.' : pmax >= 2 ? ' 꽃가루가 많아요, 마스크 챙기세요.' : ''));
+  }
+  if (n.rh != null) s.push('습도 ' + Math.round(n.rh) + '퍼센트.');
+  if (n.ws != null && n.ws >= 4) s.push('바람이 ' + (n.ws >= 9 ? '강해요' : '조금 불어요') + ', 초속 ' + n.ws + '미터.');
+  // 특보: 지금 발효 중 + 앞으로 예정(예비특보)
+  var W = o.warn || {};
+  var TIP = { 한파: '따뜻하게 입으세요.', 폭염: '물 자주 드시고 한낮 외출은 줄이세요.', 호우: '우산 꼭 챙기고 물 고인 길은 피하세요.', 대설: '길이 미끄러우니 조심하세요.', 강풍: '날아오는 물건 조심하세요.', 건조: '불조심하세요.', 태풍: '외출은 가급적 줄이세요.', 황사: '마스크 챙기세요.' };
+  if (W.list && W.list.length) { var wj = W.list.join(', '), tips = Object.keys(TIP).filter(function (k) { return wj.indexOf(k) > -1; }).map(function (k) { return TIP[k]; });
+    s.push('지금 ' + wj + jb2(W.list[W.list.length - 1]) + ' 발효 중이에요.' + (tips.length ? ' ' + tips.join(' ') : '')); }
+  if (W.pre && W.pre.length) s.push(W.pre.join(', ') + jb3(W.pre[W.pre.length - 1]) + ' 있어요.');
+  if (mx != null) { var av = (mx + mn) / 2; s.push('옷은 ' + (av <= 4 ? '패딩이나 두꺼운 코트' : av <= 8 ? '코트에 니트' : av <= 11 ? '자켓이나 트렌치' : av <= 16 ? '가디건이나 얇은 자켓' : av <= 22 ? '얇은 긴팔' : '반팔') + ' 추천해요.' + (mx - mn >= 10 ? ' 일교차가 커요.' : '')); }
+  return s.join(' ');
+}
