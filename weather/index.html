@@ -15,6 +15,7 @@ html.dk { --bg:#101318; --card:#1a1f27; --txt:#f2f4f6; --sub:#c4cad2; --mute:#8b
 html, body { background:var(--bg); color:var(--txt); font-family:'Pretendard Variable', Pretendard, -apple-system, sans-serif; -webkit-font-smoothing:antialiased; -webkit-text-size-adjust:100%; }
 body { padding:max(14px, env(safe-area-inset-top)) 14px max(28px, env(safe-area-inset-bottom)); transition:background .3s; }
 .wrap { max-width:520px; margin:0 auto; display:flex; flex-direction:column; gap:10px; }
+html.emb body { padding:0 0 28px; } html.emb .wrap { max-width:none; }   /* 2026-11-29 실장님: 코발트룸 안에서는 다른 화면과 같은 너비 */
 .top { display:flex; align-items:center; justify-content:space-between; padding:0 4px 2px; }
 .top h1 { font-size:18px; font-weight:800; letter-spacing:-.3px; }
 .top p { font-size:12px; color:var(--mute); font-weight:500; margin-top:2px; }
@@ -85,6 +86,7 @@ body { padding:max(14px, env(safe-area-inset-top)) 14px max(28px, env(safe-area-
 </head>
 <body>
 <div class="wrap" id="app"><p class="msg">오늘 날씨를 불러오는 중…</p></div>
+<script>try { if (window.top !== window) document.documentElement.classList.add('emb'); } catch (e) { document.documentElement.classList.add('emb'); }</script>
 <script>
 /* 2026-11-29 실장님: 아침 단축어에서 여는 오늘 날씨 인포그래픽 (공부방 날씨와 같은 기준) */
 var HOME = { la: 37.5563, lo: 126.9086, nm: '서울 마포구' };
