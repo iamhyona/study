@@ -24,7 +24,7 @@
   var base = new URL('../plysh/', location.href).href;
   fetch(base + 'index.html?v=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (h) {
     var me = new URL('./', location.href).href;
-    h = h.replace('<head>', '<head><base href="' + base + '"><script>window.STUDY=1<\/script>')
+    h = h.replace(/<html([^>]*)>/, '<html$1 class="study">').replace('<head>', '<head><base href="' + base + '"><script>window.STUDY=1<\/script>')
       .replace('<title>PLYSH</title>', '<title>공부방</title>')
       .replace('name="apple-mobile-web-app-title" content="PLYSH"', 'name="apple-mobile-web-app-title" content="공부방"')
       .replace('href="manifest.webmanifest"', 'href="' + me + 'manifest.webmanifest"')
