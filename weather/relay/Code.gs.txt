@@ -10,7 +10,7 @@ function doGet(e) {
   var p = (e && e.parameter) || {};
   if (p.debug === 'air') return ContentService.createTextOutput(JSON.stringify(debugAir_())).setMimeType(ContentService.MimeType.JSON);
   var la = parseFloat(p.lat || '37.5563'), lo = parseFloat(p.lon || '126.9086');
-  var ck = 'w5:' + la.toFixed(2) + ':' + lo.toFixed(2);
+  var ck = 'w6:' + la.toFixed(2) + ':' + lo.toFixed(2);
   var cache = CacheService.getScriptCache(), hit = cache.get(ck);
   var out;
   if (hit) out = hit;
@@ -149,8 +149,14 @@ function forecast_(K, sido) {
 
 /* 동네 이름 (OpenStreetMap 역지오코딩, 하루 캐시) */
 function place_(la, lo) {
-  var cache = CacheService.getScriptCache(), ck = 'pl:' + la.toFixed(3) + ':' + lo.toFixed(3), hit = cache.get(ck);
+  var cache = CacheService.getScriptCache(), ck = 'pl2:' + la.toFixed(3) + ':' + lo.toFixed(3), hit = cache.get(ck);
   if (hit) return JSON.parse(hit);
+  var kk = PropertiesService.getScriptProperties().getProperty('KAKAO');
+  if (kk) { // 카카오 로컬: 행정동(H) 기준 시·구·동
+    var kr = UrlFetchApp.fetch('https://dapi.kakao.com/v2/local/geo/coord2regioncode.json?x=' + lo + '&y=' + la, { muteHttpExceptions: true, headers: { Authorization: 'KakaoAK ' + kk } });
+    var docs = ((JSON.parse(kr.getContentText()) || {}).documents) || [], hd = docs.filter(function (d) { return d.region_type === 'H'; })[0] || docs[0];
+    if (hd) { var ko = { sidoFull: hd.region_1depth_name, sido: SIDO_[hd.region_1depth_name] || hd.region_1depth_name.slice(0, 2), gu: hd.region_2depth_name, dong: hd.region_3depth_name, src: 'kakao' }; cache.put(ck, JSON.stringify(ko), 86400); return ko; }
+  }
   var r = UrlFetchApp.fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=16&accept-language=ko&lat=' + la + '&lon=' + lo, { muteHttpExceptions: true, headers: { 'User-Agent': 'personal-weather-page/1.0' } });
   var a = (JSON.parse(r.getContentText()) || {}).address || {};
   var sidoFull = a.city || a.province || a.state || '';
