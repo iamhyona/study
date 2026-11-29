@@ -195,7 +195,7 @@ function paint(F, A, nm, K) {
   var ydTxt = dv == null ? '' : dv === 0 ? '어제랑 비슷해요' : '어제보다 ' + Math.abs(dv) + '° ' + (dv > 0 ? '높아요' : '낮아요');
   var days = ['일', '월', '화', '수', '목', '금', '토'];
   var html = '';
-  var tabs = '<div class="tabs">' + Object.keys(SPOTS).map(function (k) { return '<button class="' + (k === SPOT ? 'on' : '') + '" onclick="setSpot(\'' + k + '\')">' + SPOTS[k].nm + '</button>'; }).join('') + '</div>';
+  var tabs = '<div class="tabs">' + ['gps', 'home', 'work'].filter(function (k) { return SPOTS[k]; }).map(function (k) { return '<button class="' + (k === SPOT ? 'on' : '') + '" onclick="setSpot(\'' + k + '\')">' + SPOTS[k].nm + '</button>'; }).join('') + '</div>';
   var pn = K && K.place && (K.place.gu || K.place.dong) ? [K.place.gu, K.place.dong].filter(Boolean).join(' ') : nm;
   html += '<div class="top"><div><h1>' + (now.getMonth() + 1) + '월 ' + now.getDate() + '일 ' + days[now.getDay()] + '요일</h1><p>' + pn + ' · ' + String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0') + ' 기준</p></div>'
     + '<button class="rf" aria-label="새로고침" onclick="load(1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button></div>' + tabs;
