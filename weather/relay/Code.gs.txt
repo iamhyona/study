@@ -113,13 +113,14 @@ function feel_(t, ws, rh, m) {
 /* ── 에어코리아: 가까운 측정소 실시간 ── */
 function air_(K, la, lo) {
   var props = PropertiesService.getScriptProperties(), st = null, list = null;
-  try { list = JSON.parse(props.getProperty('STATIONS') || 'null'); } catch (e) {}
+  var sc = CacheService.getScriptCache(); try { list = JSON.parse(sc.get('STATIONS') || 'null'); } catch (e) {}
+  if (props.getProperty('STATIONS')) props.deleteProperty('STATIONS'); // 큰 값이 설정 화면 저장을 막아서 캐시로 옮김
   if (!list || !list.length) {
     var all = [], pg = 1, j;
     do { j = get_('https://apis.data.go.kr/B552584/MsrstnInfoInqireSvc/getMsrstnList?serviceKey=' + K + '&returnType=json&numOfRows=1000&pageNo=' + pg);
       items_(j).forEach(function (s) { if (s.dmX && s.dmY) { var a = +s.dmX, b = +s.dmY; if (a > 90) { var tt = a; a = b; b = tt; } all.push([s.stationName, a, b]); } }); pg++;
     } while (j.response.body.totalCount > all.length && pg < 5);
-    list = all; if (all.length) props.setProperty('STATIONS', JSON.stringify(list));
+    list = all; if (all.length) sc.put('STATIONS', JSON.stringify(list), 21600);
   }
   var best = 1e9;
   list.forEach(function (s) { var dla = s[1] - la, dlo = (s[2] - lo) * Math.cos(la * Math.PI / 180), d = dla * dla + dlo * dlo; if (d < best) { best = d; st = s[0]; } });
@@ -151,7 +152,7 @@ function forecast_(K, sido) {
 function place_(la, lo) {
   var cache = CacheService.getScriptCache(), ck = 'pl2:' + la.toFixed(3) + ':' + lo.toFixed(3), hit = cache.get(ck);
   if (hit) return JSON.parse(hit);
-  var kk = PropertiesService.getScriptProperties().getProperty('KAKAO');
+  var kk = kakaoKey_();
   if (kk) { // 카카오 로컬: 행정동(H) 기준 시·구·동
     var kr = UrlFetchApp.fetch('https://dapi.kakao.com/v2/local/geo/coord2regioncode.json?x=' + lo + '&y=' + la, { muteHttpExceptions: true, headers: { Authorization: 'KakaoAK ' + kk } });
     var docs = ((JSON.parse(kr.getContentText()) || {}).documents) || [], hd = docs.filter(function (d) { return d.region_type === 'H'; })[0] || docs[0];
@@ -208,3 +209,6 @@ function debugAir_() {
   try { var j = JSON.parse(t), it = items_(j); o.total = j.response.body.totalCount; o.first = it[0]; } catch (e) { o.err = String(e.message || e); }
   return o;
 }
+
+/* 카카오 키: 속성 이름에 공백이 섞여도 찾음 */
+function kakaoKey_() { var all = PropertiesService.getScriptProperties().getProperties(); for (var k in all) if (/kakao/i.test(k.trim())) return String(all[k]).trim(); return ''; }
