@@ -10,7 +10,7 @@ function doGet(e) {
   var p = (e && e.parameter) || {};
   if (p.debug === 'air') return ContentService.createTextOutput(JSON.stringify(debugAir_())).setMimeType(ContentService.MimeType.JSON);
   var la = parseFloat(p.lat || '37.5563'), lo = parseFloat(p.lon || '126.9086');
-  var ck = 'w7:' + la.toFixed(2) + ':' + lo.toFixed(2);
+  var ck = 'w10:' + la.toFixed(2) + ':' + lo.toFixed(2);
   var cache = CacheService.getScriptCache(), hit = cache.get(ck);
   var out;
   if (hit) out = hit;
@@ -241,7 +241,7 @@ function say_(o) {
   var a = o.air || {}, l10 = pmL(a.pm10, [30, 80, 150]), l25 = pmL(a.pm25, [15, 35, 75]);
   var place = o.place && o.place.dong ? o.place.dong : '여기';
   var DAYS = ['일', '월', '화', '수', '목', '금', '토'], mi = now.getUTCMinutes(), h12 = hh % 12 || 12;
-  var s = ['굿모닝.', '오늘은 ' + (now.getUTCMonth() + 1) + '월 ' + now.getUTCDate() + '일 ' + DAYS[now.getUTCDay()] + '요일.', '현재시각 ' + (hh < 12 ? '오전 ' : '오후 ') + h12 + '시' + (mi ? ' ' + mi : '') + '.'];
+  var s = ['굿모닝.', '오늘은 ' + (now.getUTCMonth() + 1) + '월 ' + now.getUTCDate() + '일 ' + DAYS[now.getUTCDay()] + '요일.', '현재시각 ' + (hh < 12 ? '오전 ' : '오후 ') + h12 + '시' + (mi ? ' ' + mi + '분' : '') + '.'];
   var jb2 = function (w) { var ch = w.replace(/\)$/, '').slice(-1).charCodeAt(0); return ch >= 0xAC00 && ch <= 0xD7A3 && (ch - 0xAC00) % 28 ? '이' : '가'; }, jb3 = jb2;
   var jb = function (w) { var c = w.charCodeAt(w.length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? '은' : '는'; };
   if (n.t != null) s.push(place + jb(place) + ' ' + (sky ? sky + ', ' : '') + deg(n.t) + (n.feel != null && Math.round(n.feel) !== Math.round(n.t) ? ', 체감 ' + deg(n.feel) : '') + '예요.');
@@ -264,7 +264,8 @@ function say_(o) {
   // 습도·바람: 숫자 없이, 습도는 높거나 건조할 때만 (2026-11-29 실장님)
   // 자외선 (기상청 생활기상지수): 오늘 최고 — 습도·바람 앞
   var U = o.uv || {}, UVN = function (v) { return v < 3 ? '낮음' : v < 6 ? '보통' : v < 8 ? '높음' : v < 11 ? '매우 높음' : '위험'; };
-  if (U.max != null) s.push('자외선 지수 최고 ' + U.max + ', ' + UVN(U.max) + '.' + (U.max >= 6 ? ' 선크림 꼭 바르세요.' : ''));
+  var HR = function (h) { return (h < 12 ? '오전 ' : '오후 ') + (h % 12 || 12) + '시'; };
+  if (U.max != null) s.push(U.at != null && U.at <= hh ? '자외선 지수는 ' + UVN(U.max) + '이에요.' : U.at != null ? '자외선 지수는 ' + HR(U.at) + ' 최대 ' + U.max + ', ' + UVN(U.max) + '이니 ' + HR(Math.max(U.at - 2, hh)) + '부터 선크림 더 발라주세요.' : '자외선 지수 최대 ' + U.max + ', ' + UVN(U.max) + '. 선크림 발라주세요.');
   var hp = n.rh == null ? '' : n.rh > 60 ? '습도가 높' : n.rh < 40 ? '공기가 건조하' : '', wp = n.ws != null && n.ws >= 4 ? (n.ws >= 9 ? '바람이 강해요' : '바람이 조금 불어요') : '';
   if (hp && wp) s.push(hp + '고, ' + wp + '.'); else if (hp) s.push(hp + (hp === '습도가 높' ? '아요.' : '요.')); else if (wp) s.push(wp + '.');
   // 특보: 지금 발효 중 + 앞으로 예정(예비특보)
@@ -279,7 +280,7 @@ function say_(o) {
 
 /* 기상청 자외선지수 (생활기상지수 V5) — 3시간 간격 예보, 오늘 남은 시간 최고값 */
 function uv_(K, area) {
-  var cache = CacheService.getScriptCache(), ck = 'uv:' + area, hit = cache.get(ck);
+  var cache = CacheService.getScriptCache(), ck = 'uv2:' + area, hit = cache.get(ck);
   if (hit) return JSON.parse(hit);
   var now = kst_(new Date()), last = null;
   for (var back = 0; back <= 9; back += 3) {
@@ -287,9 +288,9 @@ function uv_(K, area) {
     try { var it = items_(get_('https://apis.data.go.kr/1360000/LivingWthrIdxServiceV5/getUVIdxV5?serviceKey=' + K + '&dataType=JSON&numOfRows=10&pageNo=1&areaNo=' + area + '&time=' + time));
       var r = it[0]; if (!r) continue;
       var left = Math.max(1, Math.ceil((24 - bh) / 3)), vals = [];
-      for (var i = 0; i < left; i++) { var v = num_(r['h' + (i * 3)]); if (v != null) vals.push(v); }
+      var mx = null, at = null; for (var i = 0; i < left; i++) { var v = num_(r['h' + (i * 3)]); if (v != null) { vals.push(v); if (mx == null || v > mx) { mx = v; at = (bh + i * 3) % 24; } } }
       if (!vals.length) continue;
-      var out = { time: time, area: area, now: vals[0], max: Math.max.apply(null, vals) };
+      var out = { time: time, area: area, now: vals[0], max: mx, at: at };
       cache.put(ck, JSON.stringify(out), 3 * 3600); return out;
     } catch (e) { last = String(e.message || e).slice(0, 80); }
   }
