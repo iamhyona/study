@@ -12,7 +12,7 @@
 :root { --bg:#f2f4f6; --card:#fff; --txt:#191f28; --sub:#4e5968; --mute:#8b95a1; --faint:#b0b8c1; --line:#e5e8eb; --trk:#eef0f3; --on:#333d4b; --red:#f04452; }
 html.dk { --bg:#101318; --card:#1a1f27; --txt:#f2f4f6; --sub:#c4cad2; --mute:#8b95a1; --faint:#5c6673; --line:#2a313c; --trk:#262d38; --on:#d1d6db; }
 * { box-sizing:border-box; margin:0; padding:0; }
-html, body { background:var(--bg); color:var(--txt); font-family:'Pretendard Variable', Pretendard, -apple-system, sans-serif; -webkit-font-smoothing:antialiased; -webkit-text-size-adjust:100%; }
+html, body { background:var(--bg); color:var(--txt); font-family:'Pretendard Variable', Pretendard, -apple-system, sans-serif; -webkit-font-smoothing:antialiased; -webkit-text-size-adjust:100%; overflow-x:hidden; max-width:100%; overscroll-behavior-x:none; }   /* 2026-12-05 실장님: 코발트룸 안에서 옆으로 흔들리지 않게 */
 body { padding:max(14px, env(safe-area-inset-top)) 14px max(28px, env(safe-area-inset-bottom)); transition:background .3s; }
 .wrap { max-width:520px; margin:0 auto; display:flex; flex-direction:column; gap:10px; }
 html.emb body { padding:0 0 28px; } html.emb .wrap { max-width:none; }   /* 2026-11-29 실장님: 코발트룸 안에서는 다른 화면과 같은 너비 */
