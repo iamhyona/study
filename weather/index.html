@@ -111,9 +111,8 @@ html.dk #wxs .sx { background:#f2f4f6; color:#191f28; }
 /* 2026-12-05 실장님: PC에서 카드가 좁아 보임 → 넓은 화면은 4칸 그리드 (지금·강수 2칸, 그래프 한 줄, 나머지 1칸, 일출·일몰 2칸) */
 @media (min-width:760px) {
   .wrap { max-width:1120px; }
-  .grid { grid-template-columns:repeat(4, minmax(0,1fr)); gap:14px; }
+  .grid { grid-template-columns:repeat(4, minmax(0,1fr)); gap:14px; grid-auto-flow:dense; }
   .grid .card { padding:22px; }
-  .grid .card.c2 { grid-column:span 2; }
   .grid .card.full { grid-column:1 / -1; }
   .grid .card.full.sun { grid-column:span 2; }
   .grid .big { font-size:34px; }
@@ -374,7 +373,7 @@ function chart(h, nowIdx) {
   var W = 480 * (n - 1) / 23, H = 206, L = 14, Rr = 14, top = 74, bot = 128, py = 148, ph = 16;
   var mx = Math.max.apply(null, T), mn = Math.min.apply(null, T); if (mx - mn < 4) { mx += 2; mn -= 2; }
   var x = function (i) { return L + i * (W - L - Rr) / (n - 1); }, y = function (v) { return top + (mx - v) / (mx - mn) * (bot - top); };
-  var ni = nowIdx - s, out = '<svg viewBox="0 0 ' + W.toFixed(1) + ' ' + H + '" style="width:' + (100 * (n - 1) / 23).toFixed(2) + '%">';
+  var ni = nowIdx - s, out = '<svg viewBox="0 0 ' + W.toFixed(1) + ' ' + H + '" style="width:min(' + (100 * (n - 1) / 23).toFixed(2) + '%, ' + ((n - 1) * 22) + 'px)">';
   // 하늘 아이콘 + 강수량 (2시간 묶음)
   for (var i = 0; i < n; i += 2) {
     var k = s + i, mm = (MM[i] || 0) + (MM[i + 1] || 0), xx = x(i);
