@@ -107,6 +107,19 @@ html.dk #wxs .sx { background:#f2f4f6; color:#191f28; }
 #wxs .drow.on .dn2 { color:var(--txt); } #wxs .dn2 { font-weight:800; font-size:15px; color:var(--sub); grid-row:1 / 3; } #wxs .dn2 small { margin-left:4px; font-size:12px; color:var(--mute); }
 #wxs .dbar { position:relative; height:8px; background:var(--trk); border-radius:4px; } #wxs .dbar i { position:absolute; top:0; bottom:0; border-radius:4px; min-width:6px; }
 #wxs .dv { font-weight:800; font-size:14px; font-variant-numeric:tabular-nums; white-space:nowrap; } #wxs .da { grid-column:2 / 4; font-size:12px; color:var(--mute); font-weight:600; }
+
+/* 2026-12-05 실장님: PC에서 카드가 좁아 보임 → 넓은 화면은 4칸 그리드 (지금·강수 2칸, 그래프 한 줄, 나머지 1칸, 일출·일몰 2칸) */
+@media (min-width:760px) {
+  .wrap { max-width:1120px; }
+  .grid { grid-template-columns:repeat(4, minmax(0,1fr)); gap:14px; }
+  .grid .card { padding:22px; }
+  .grid .card.c2 { grid-column:span 2; }
+  .grid .card.full { grid-column:1 / -1; }
+  .grid .card.full.sun { grid-column:span 2; }
+  .grid .big { font-size:34px; }
+  .nt { white-space:normal; }
+}
+@media (min-width:1280px) { .grid { gap:16px; } }
 </style>
 </head>
 <body>
@@ -229,7 +242,7 @@ function paint(F, A, nm, K) {
   // 2026-11-29 실장님: 2열 배치 [현재 | 강수량] [그래프] [미세먼지 | 자외선] [습도 | 풍속] [일출·일몰]. 색은 막대·그래프에만, 글자는 검정
   // 2026-11-29 실장님: 반쪽 카드는 모두 같은 틀 — 제목 / 큰 값(.big) / 설명(.lv) / 막대 자리(.sc) / 메모(.nt) — 라서 나란히 놓인 카드의 줄 높이가 맞음
   var KM = { '지금': 'tmp', '강수량': 'rain', '미세먼지': 'pm', '자외선': 'uv', '풍속': 'wind', '꽃가루': '', '오존': '' };
-  var card = function (t, big, lv, viz, nt, sub) { return '<div class="card hc' + (KM[t] ? ' tap" data-k="' + KM[t] : '') + '"><h2>' + t + '</h2><div class="big">' + big + '</div><div class="lv">' + lv + '</div>' + (sub ? '<div class="sub">' + sub + '</div>' : '') + (viz ? '<div class="viz">' + viz + '</div>' : '') + '<div class="nt">' + nt + '</div></div>'; };
+  var card = function (t, big, lv, viz, nt, sub) { return '<div class="card hc' + (t === '지금' || t === '강수량' ? ' c2' : '') + (KM[t] ? ' tap" data-k="' + KM[t] : '') + '"><h2>' + t + '</h2><div class="big">' + big + '</div><div class="lv">' + lv + '</div>' + (sub ? '<div class="sub">' + sub + '</div>' : '') + (viz ? '<div class="viz">' + viz + '</div>' : '') + '<div class="nt">' + nt + '</div></div>'; };
   // 지금: 오늘 최저~최고 사이 지금 위치
   var tmx = d.temperature_2m_max[ti], tmn = d.temperature_2m_min[ti], tp = tmx > tmn ? Math.max(0, Math.min(1, (c.temperature_2m - tmn) / (tmx - tmn))) : .5;
   var tv = '<svg viewBox="0 0 120 26"><defs><linearGradient id="tg"><stop offset="0" stop-color="#7FB2F9"/><stop offset="1" stop-color="#FF8A00"/></linearGradient></defs><rect x="4" y="5" width="112" height="6" rx="3" fill="url(#tg)" opacity=".85"/>'
